@@ -249,6 +249,8 @@ class SpaStore(context: Context) {
     var appUpdateForce by mutableStateOf(false)
         private set
     private var currentAppUpdateKey: String = ""
+    var lastServerBackupAt by mutableStateOf(prefs.getString("last_server_backup_at", "") ?: "")
+        private set
 
     val roomDb by lazy {
         SpaDatabase.getInstance(appContext)
@@ -1255,6 +1257,174 @@ class SpaStore(context: Context) {
                         break
                     }
                 } catch (_: Exception) {}
+            }
+        }
+    }
+
+    private fun resolveServerBackupCredentials(): Triple<String, String, String>? {
+        val user = currentUser ?: return null
+        if (!user.isAdmin()) return null
+        val tId = currentTenantId
+        if (tId == DEFAULT_TENANT_ID) {
+            val phone = user.username.trim().ifBlank { DEFAULT_ADMIN_PHONE }
+            val pin = user.matKhauHienThi.trim().ifBlank { DEFAULT_ADMIN_PASS }
+            return Triple(tId, phone, pin)
+        }
+        val ownerTk = taiKhoans.firstOrNull { it.quyen == VaiTro.OWNER } ?: user
+        val phone = tenantInfo?.ownerPhone?.trim()?.ifBlank { ownerTk.username } ?: ownerTk.username.trim()
+        val pin = ownerTk.matKhauHienThi.trim()
+        if (phone.isBlank() || pin.isBlank()) return null
+        return Triple(tId, phone, pin)
+    }
+
+    private var serverBackupJob: kotlinx.coroutines.Job? = null
+    private var lastAutoServerBackupMs: Long = prefs.getLong("last_auto_server_backup_ms", 0L)
+
+    fun maybeAutoBackupToServer() {
+        val now = System.currentTimeMillis()
+        if (now - lastAutoServerBackupMs < 30 * 60 * 1000L) return
+        if (luots.isEmpty() && khs.isEmpty() && tcs.isEmpty()) return
+        if (resolveServerBackupCredentials() == null) return
+        lastAutoServerBackupMs = now
+        saoLuuLenServerPortal(silent = true)
+    }
+
+    fun saoLuuLenServerPortal(
+        silent: Boolean = false,
+        onResult: (Boolean, String) -> Unit = { _, _ -> }
+    ) {
+        val creds = resolveServerBackupCredentials()
+        if (creds == null) {
+            if (!silent) {
+                onResult(false, "Chỉ Chủ Spa / Admin đang đăng nhập mới có quyền sao lưu cơ sở lên Server.")
+            }
+            return
+        }
+        if (silent && serverBackupJob?.isActive == true) return
+        val (tenantId, phone, pin) = creds
+        val backupJson = xuatDuLieuBackupJson()
+        val summaryObj = JSONObject().apply {
+            put("dvs", dvs.size)
+            put("gois", gois.size)
+            put("khs", khs.size)
+            put("nvs", nvs.size)
+            put("luots", luots.size)
+            put("tcs", tcs.size)
+        }
+        val reqBody = JSONObject().apply {
+            put("tenantId", tenantId)
+            put("phone", phone)
+            put("pin", pin)
+            put("summary", summaryObj)
+            put("backupJson", backupJson)
+        }.toString()
+
+        serverBackupJob = CoroutineScope(Dispatchers.IO).launch {
+            val urls = buildPortalBaseUrls().map { "$it/api/tenants/backup" }
+            var lastErr = "Không thể kết nối máy chủ."
+            for (urlStr in urls) {
+                try {
+                    val isRemoteHttps = urlStr.startsWith("https://")
+                    val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = if (isRemoteHttps) 8000 else 1500
+                        readTimeout = if (isRemoteHttps) 12000 else 3000
+                        requestMethod = "POST"
+                        setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                        doOutput = true
+                    }
+                    conn.outputStream.use { it.write(reqBody.toByteArray(Charsets.UTF_8)) }
+                    val code = conn.responseCode
+                    val respText = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                        ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    val json = runCatching { JSONObject(respText) }.getOrNull()
+                    if (code == 200 && json?.optBoolean("success", false) == true) {
+                        val timeStamp = "${todayDateStr()} ${nowTimeStr()}"
+                        val nowMs = System.currentTimeMillis()
+                        prefs.edit()
+                            .putString("last_server_backup_at", timeStamp)
+                            .putLong("last_auto_server_backup_ms", nowMs)
+                            .apply()
+                        lastAutoServerBackupMs = nowMs
+                        withContext(Dispatchers.Main) {
+                            lastServerBackupAt = timeStamp
+                            onResult(true, "☁️ Đã sao lưu an toàn lên Server lúc $timeStamp (${khs.size} khách • ${luots.size} vé • ${tcs.size} sổ quỹ)!")
+                        }
+                        return@launch
+                    } else if (json != null) {
+                        lastErr = json.optString("error", "Lỗi sao lưu ($code)")
+                        if (code in 400..499) break
+                    }
+                } catch (e: Exception) {
+                    lastErr = e.localizedMessage ?: "Lỗi mạng"
+                }
+            }
+            if (!silent) {
+                withContext(Dispatchers.Main) {
+                    onResult(false, "⚠️ Sao lưu Server thất bại: $lastErr")
+                }
+            }
+        }
+    }
+
+    fun khoiPhucTuServerPortal(onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        val creds = resolveServerBackupCredentials()
+        if (creds == null) {
+            onResult(false, "Chỉ Chủ Spa / Admin mới có quyền khôi phục dữ liệu từ Server.")
+            return
+        }
+        val (tenantId, phone, pin) = creds
+        val reqBody = JSONObject().apply {
+            put("tenantId", tenantId)
+            put("phone", phone)
+            put("pin", pin)
+        }.toString()
+
+        CoroutineScope(Dispatchers.IO).launch {
+            val urls = buildPortalBaseUrls().map { "$it/api/tenants/backup/download" }
+            var lastErr = "Không tìm thấy bản sao lưu trên Server."
+            for (urlStr in urls) {
+                try {
+                    val isRemoteHttps = urlStr.startsWith("https://")
+                    val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = if (isRemoteHttps) 8000 else 1500
+                        readTimeout = if (isRemoteHttps) 12000 else 3000
+                        requestMethod = "POST"
+                        setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                        doOutput = true
+                    }
+                    conn.outputStream.use { it.write(reqBody.toByteArray(Charsets.UTF_8)) }
+                    val code = conn.responseCode
+                    val respText = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                        ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    val json = runCatching { JSONObject(respText) }.getOrNull()
+                    if (code == 200 && json?.optBoolean("success", false) == true) {
+                        val backupJson = json.optString("backupJson", "")
+                        if (backupJson.isNotBlank()) {
+                            withContext(Dispatchers.Main) {
+                                isApplyingCloudSnapshot = true
+                                val importRes = try {
+                                    nhapDuLieuTuJsonBackup(backupJson, ghiDeToanBo = true)
+                                } finally {
+                                    isApplyingCloudSnapshot = false
+                                }
+                                if (importRes.isSuccess) {
+                                    onResult(true, "✅ Đã khôi phục 100% dữ liệu từ Server: ${khs.size} khách • ${luots.size} vé • ${tcs.size} sổ quỹ!")
+                                } else {
+                                    onResult(false, "⚠️ Lỗi giải mã dữ liệu backup: ${importRes.exceptionOrNull()?.message}")
+                                }
+                            }
+                            return@launch
+                        }
+                    } else if (json != null) {
+                        lastErr = json.optString("error", "Lỗi tải backup ($code)")
+                        if (code in 400..499 && code != 404) break
+                    }
+                } catch (e: Exception) {
+                    lastErr = e.localizedMessage ?: "Lỗi mạng"
+                }
+            }
+            withContext(Dispatchers.Main) {
+                onResult(false, "⚠️ $lastErr")
             }
         }
     }
@@ -7372,6 +7542,7 @@ class SpaStore(context: Context) {
         persistToRoomDbAsync()
         if (!isApplyingCloudSnapshot) {
             pushToCloudWorkspace(jsonStr)
+            maybeAutoBackupToServer()
         }
     }
 

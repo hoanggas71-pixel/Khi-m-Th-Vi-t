@@ -414,12 +414,15 @@
         <!-- 3. Hành Động Nhanh Cho Chủ Spa -->
         <div class="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-3">
           <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">Hành Động Nhanh:</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <button type="button" onclick="openCustomerRenewModal()" class="py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-950/50 flex items-center justify-center gap-1.5 transition">
               <span>➕</span> Gia Hạn Gói Dịch Vụ
             </button>
             <button type="button" onclick="openCustomerChangePinModal()" class="py-3 px-4 bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/30 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
               <span>🔑</span> Tự Đổi Mã PIN
+            </button>
+            <button type="button" onclick="downloadCustomerCloudBackup()" class="py-3 px-4 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
+              <span>☁️</span> Tải Bản Sao Lưu (.json)
             </button>
             <a href="KhiemThiViet-CaiDat.apk" download="KhiemThiViet-CaiDat.apk" class="py-3 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
               <span>📥</span> Tải File APK Mới Nhất
@@ -573,6 +576,9 @@
           </button>
           <button onclick="openCloudConfigModal()" title="Cài đặt kết nối Firebase Cloud" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
             <span>⚙️</span> <span class="hidden sm:inline">Cloud Config</span>
+          </button>
+          <button onclick="downloadDevSystemSnapshot()" title="Tải toàn bộ dữ liệu cơ sở & cấu hình hệ thống (.json)" class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+            <span>📦</span> <span class="hidden md:inline">Snapshot Hệ Thống</span>
           </button>
           <button onclick="openCreateModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-900/30 flex items-center gap-1.5 transition">
             <span>➕</span> <span class="hidden sm:inline">Thêm Chủ Spa Mới</span>
@@ -2170,6 +2176,7 @@
             else tenants.push(data.tenant);
             errBox.classList.add("hidden");
             sessionStorage.setItem(STORAGE_KEY_CUSTOMER_SESSION, data.tenant.id);
+            sessionStorage.setItem("cust_session_pin", pinInput);
             renderCustomerPortal(data.tenant);
             showToast(`🎉 Xin chào Chủ Spa: ${data.tenant.name}!`);
             return;
@@ -2446,6 +2453,7 @@
           return;
         }
         closeCustomerChangePinModal();
+        sessionStorage.setItem("cust_session_pin", newPin);
         showToast("✅ Đã đổi Mã PIN thành công và đồng bộ lên Đám Mây!");
         syncTenantsWithApi();
       } catch (e) {
@@ -2458,8 +2466,91 @@
       }
     }
 
+    function triggerJsonBrowserDownload(filename, contentStr) {
+      const blob = new Blob([contentStr], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function downloadCustomerCloudBackup() {
+      if (!currentCustomerTenant) {
+        showToast("⚠️ Vui lòng đăng nhập tài khoản Chủ Spa trước!");
+        return;
+      }
+      let pin = sessionStorage.getItem("cust_session_pin") || "";
+      if (!pin) {
+        pin = (prompt("Nhập lại Mã PIN Chủ Spa để xác thực tải bản sao lưu:") || "").trim();
+        if (!pin) return;
+      }
+      try {
+        const res = await fetch('/api/tenants/backup/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenantId: currentCustomerTenant.id,
+            phone: currentCustomerTenant.ownerPhone,
+            pin
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !data.backupJson) {
+          if (res.status === 401) sessionStorage.removeItem("cust_session_pin");
+          showToast(`ℹ️ ${data.error || "Chưa có bản sao lưu đám mây nào cho cơ sở này. Hãy mở App bấm Sao lưu lên Server trước nhé!"}`);
+          return;
+        }
+        const dateTag = new Date().toISOString().slice(0, 10);
+        triggerJsonBrowserDownload(`backup_${currentCustomerTenant.id}_${dateTag}.json`, data.backupJson);
+        showToast(`☁️ Đã tải bản sao lưu gần nhất (${(data.updatedAt || '').slice(0, 10)})!`);
+      } catch (e) {
+        showToast("⚠️ Không thể kết nối máy chủ để tải bản sao lưu.");
+      }
+    }
+
+    async function downloadDevSystemSnapshot() {
+      try {
+        const res = await fetch('/api/dev/snapshot', { headers: getDevAuthHeaders() });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.success) {
+          showToast("⚠️ Phiên Dev chưa xác thực hoặc hết hạn!");
+          return;
+        }
+        const dateTag = new Date().toISOString().slice(0, 10);
+        triggerJsonBrowserDownload(`khiemthiviet_system_snapshot_${dateTag}.json`, JSON.stringify(data, null, 2));
+        showToast(`📦 Đã tải Snapshot hệ thống (${(data.tenants || []).length} cơ sở)!`);
+      } catch (e) {
+        showToast("⚠️ Lỗi tải Snapshot hệ thống!");
+      }
+    }
+
+    async function downloadTenantBackupAsDev(idx) {
+      const t = tenants[idx];
+      if (!t) return;
+      try {
+        const res = await fetch(`/api/tenants/backup?tenantId=${encodeURIComponent(t.id)}`, {
+          headers: getDevAuthHeaders()
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !data.backupJson) {
+          showToast(`ℹ️ Cơ sở "${t.name}" chưa có bản sao lưu đám mây trên Server.`);
+          return;
+        }
+        const dateTag = new Date().toISOString().slice(0, 10);
+        triggerJsonBrowserDownload(`backup_${t.id}_${dateTag}.json`, data.backupJson);
+        showToast(`☁️ Đã tải backup của "${t.name}" (cập nhật ${(data.updatedAt || '').slice(0, 10)})!`);
+      } catch (e) {
+        showToast("⚠️ Không thể tải backup cơ sở lúc này.");
+      }
+    }
+
     function handleCustomerLogout() {
       sessionStorage.removeItem(STORAGE_KEY_CUSTOMER_SESSION);
+      sessionStorage.removeItem("cust_session_pin");
       currentCustomerTenant = null;
       document.getElementById("customer-dashboard-box").classList.add("hidden");
       document.getElementById("customer-login-box").classList.remove("hidden");
@@ -3875,6 +3966,9 @@
             </button>
             <button onclick="openExtendModal(${idx})" class="px-2.5 py-1 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 rounded-lg text-xs font-bold transition" title="Gia hạn gói">
               ➕ Gia Hạn
+            </button>
+            <button onclick="downloadTenantBackupAsDev(${idx})" class="px-2 py-1 bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-semibold transition" title="Tải bản sao lưu dữ liệu gần nhất trên Đám mây">
+              ☁️ Backup
             </button>
             <button onclick="openZaloWelcomeModal(tenants[${idx}], tenants[${idx}].tempPin || '')" class="px-2 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-semibold transition" title="Mở tin nhắn Zalo bàn giao">
               📱 Zalo

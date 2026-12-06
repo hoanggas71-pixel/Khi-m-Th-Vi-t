@@ -7,6 +7,7 @@ const assert = require('assert');
 const PORT = 3099;
 const SANDBOX_TENANTS_FILE = path.join(__dirname, 'test_tenants_sandbox.json');
 const SANDBOX_CONFIG_FILE = path.join(__dirname, 'test_portal_config_sandbox.json');
+const SANDBOX_BACKUP_DIR = path.join(__dirname, 'test_backups_sandbox');
 const DEV_PIN = '247208';
 
 function request(method, reqPath, body = null, headers = {}) {
@@ -46,6 +47,7 @@ function startServer(envExtra = {}) {
         PORT: String(PORT),
         TENANTS_FILE: SANDBOX_TENANTS_FILE,
         PORTAL_CONFIG_FILE: SANDBOX_CONFIG_FILE,
+        BACKUP_DIR: SANDBOX_BACKUP_DIR,
         DEV_ADMIN_PIN: DEV_PIN,
         FIREBASE_SERVICE_ACCOUNT_JSON: '',
         GITHUB_TOKEN: ''
@@ -81,6 +83,9 @@ function cleanup() {
   [SANDBOX_TENANTS_FILE, SANDBOX_CONFIG_FILE].forEach(f => {
     try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch (_) {}
   });
+  try {
+    fs.rmSync(SANDBOX_BACKUP_DIR, { recursive: true, force: true });
+  } catch (_) {}
 }
 
 async function runTests() {
@@ -219,6 +224,52 @@ async function runTests() {
     assert.strictEqual(getAppUpdate.json.appUpdate.enabled, true);
     assert.strictEqual(getAppUpdate.json.appUpdate.version, '4.0.2');
     console.log('✓ Test 6: Lưu & đồng bộ Bảng giá, Ngân hàng, tên miền .id.vn và Thông báo cập nhật App (/api/app-update)');
+
+    // 6b. Cloud Backup Per-Tenant & Dev Snapshot API (Layer 1 + Layer 2)
+    const sampleBackupStr = JSON.stringify({ khs: [{ id: 'kh_t1', ten: 'Khách Test', sdt: '0909' }], luots: [] });
+    const badBackupUp = await request('POST', '/api/tenants/backup', {
+      tenantId: 'spa_active',
+      phone: '0911222333',
+      pin: '000000',
+      backupJson: sampleBackupStr
+    });
+    assert.strictEqual(badBackupUp.status, 401);
+    const goodBackupUp = await request('POST', '/api/tenants/backup', {
+      tenantId: 'spa_active',
+      phone: '0911222333',
+      pin: '998877',
+      summary: { khs: 1, luots: 0 },
+      backupJson: sampleBackupStr
+    });
+    assert.strictEqual(goodBackupUp.status, 200);
+    assert.strictEqual(goodBackupUp.json.success, true);
+
+    const badBackupDl = await request('POST', '/api/tenants/backup/download', {
+      tenantId: 'spa_active',
+      phone: '0911222333',
+      pin: '000000'
+    });
+    assert.strictEqual(badBackupDl.status, 401);
+    const goodBackupDl = await request('POST', '/api/tenants/backup/download', {
+      tenantId: 'spa_active',
+      phone: '0911222333',
+      pin: '998877'
+    });
+    assert.strictEqual(goodBackupDl.status, 200);
+    assert.strictEqual(goodBackupDl.json.backupJson, sampleBackupStr);
+
+    const unauthDevBackup = await request('GET', '/api/tenants/backup?tenantId=spa_active');
+    assert.strictEqual(unauthDevBackup.status, 401);
+    const authDevBackup = await request('GET', '/api/tenants/backup?tenantId=spa_active', null, authHeader);
+    assert.strictEqual(authDevBackup.status, 200);
+    assert.strictEqual(authDevBackup.json.backupJson, sampleBackupStr);
+
+    const unauthSnap = await request('GET', '/api/dev/snapshot');
+    assert.strictEqual(unauthSnap.status, 401);
+    const authSnap = await request('GET', '/api/dev/snapshot', null, authHeader);
+    assert.strictEqual(authSnap.status, 200);
+    assert.strictEqual(authSnap.json.appUpdate.version, '4.0.2');
+    console.log('✓ Test 6b: Cloud Backup từng cơ sở (gzip + xác thực PIN/Dev) & Dev Snapshot (/api/dev/snapshot)');
 
     // 7. Delete single & delete all -> restart stays empty [] + coldStartEmpty flag
     const delAll = await request('DELETE', '/api/tenants?all=true', null, authHeader);

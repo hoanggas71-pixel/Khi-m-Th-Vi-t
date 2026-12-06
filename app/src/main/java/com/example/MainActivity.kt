@@ -7099,6 +7099,50 @@ fun TabQuyenHanAdmin(
                                     }
                                 }
                             }
+                            Text(
+                                text = "Sao lưu tự động qua Server Portal: ${if (store.lastServerBackupAt.isBlank()) "Chưa đồng bộ (hoạt động không cần Google)" else store.lastServerBackupAt}",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = if (store.lastServerBackupAt.isNotBlank()) SpaSageGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        backupStatusMsg = "Đang nén và đẩy dữ liệu cơ sở lên Server..."
+                                        store.saoLuuLenServerPortal(silent = false) { _, msg ->
+                                            backupStatusMsg = msg
+                                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("btn_admin_server_backup_now")
+                                ) {
+                                    Text("☁️ Sao lưu lên Server", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        backupStatusMsg = "Đang tải bản sao lưu gần nhất từ Server..."
+                                        store.khoiPhucTuServerPortal { _, msg ->
+                                            backupStatusMsg = msg
+                                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("btn_admin_server_restore_now")
+                                ) {
+                                    Text("⬇️ Khôi phục Server", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                            }
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {

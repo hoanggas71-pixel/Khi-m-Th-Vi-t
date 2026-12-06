@@ -3,17 +3,20 @@ const https = require('https');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const TENANTS_FILE = process.env.TENANTS_FILE || path.join(PUBLIC_DIR, 'tenants.json');
 const PORTAL_CONFIG_FILE = process.env.PORTAL_CONFIG_FILE || path.join(PUBLIC_DIR, 'portal-config.json');
 const AI_CONFIG_FILE = path.join(PUBLIC_DIR, 'ai-config.json');
+const BACKUP_DIR = process.env.BACKUP_DIR || path.join(__dirname, '.tenant_backups');
 
 const DEV_ADMIN_PIN = (process.env.DEV_ADMIN_PIN || '247208').trim();
 const DEV_SESSION_SECRET = (process.env.DEV_SESSION_SECRET || crypto.createHash('sha256').update(`ktv_saas_${DEV_ADMIN_PIN}`).digest('hex'));
 const CUSTOM_DOMAIN = (process.env.CUSTOM_DOMAIN || 'hoangdev08.id.vn').trim();
 const MAX_BODY_BYTES = 1024 * 1024; // 1MB cap
+const MAX_BACKUP_BODY_BYTES = 4 * 1024 * 1024; // 4MB cap cho Cloud Backup JSON
 const SERVER_START_TIME = Date.now();
 
 const DEFAULT_PRICING_PLANS = [
@@ -574,6 +577,148 @@ if (!fs.existsSync(AI_CONFIG_FILE)) {
 }
 
 // =========================================================================
+// PER-TENANT CLOUD BACKUP (GZIP + LOCAL CACHE + FIRESTORE)
+// =========================================================================
+
+function sanitizeTenantBackupId(raw) {
+  const clean = asString(raw).trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+  return clean || 'default_tenant';
+}
+
+function authenticateTenantOrDev(req, body) {
+  if (isDevAuthenticated(req)) {
+    return {
+      ok: true,
+      isDev: true,
+      tenantId: sanitizeTenantBackupId(body && (body.tenantId || body.id))
+    };
+  }
+  const reqTenantId = asString(body && (body.tenantId || body.id)).trim();
+  const reqPhone = asString(body && body.phone).replace(/[^0-9]/g, '');
+  const reqPin = asString(body && body.pin).trim();
+  if (!reqPin) {
+    return { ok: false, status: 401, error: "Thiếu mã PIN xác thực để sao lưu / khôi phục dữ liệu!" };
+  }
+
+  // Hỗ trợ cơ sở mặc định của Admin gốc (0397772963 / DEV_ADMIN_PIN)
+  if ((reqTenantId === 'khiem_thi_viet' || reqPhone === '0397772963') && safeEqual(reqPin, DEV_ADMIN_PIN)) {
+    return {
+      ok: true,
+      isDev: false,
+      tenantId: sanitizeTenantBackupId(reqTenantId || 'khiem_thi_viet')
+    };
+  }
+
+  const list = memoryState.tenants.map(normalizeTenant);
+  const t = list.find(item => {
+    const itemPhone = asString(item.ownerPhone).replace(/[^0-9]/g, '');
+    return (reqTenantId && item.id === reqTenantId) || (reqPhone && itemPhone === reqPhone);
+  });
+  if (!t) {
+    return { ok: false, status: 404, error: "Không tìm thấy cơ sở trên hệ thống!" };
+  }
+  const expectedPin = asString(t.tempPin).trim();
+  if (!expectedPin || !safeEqual(reqPin, expectedPin)) {
+    return { ok: false, status: 401, error: "Sai mã PIN xác thực cơ sở!" };
+  }
+  return {
+    ok: true,
+    isDev: false,
+    tenantId: sanitizeTenantBackupId(t.id)
+  };
+}
+
+function getFirestoreTenantBackupUrl(safeId) {
+  const dbId = encodeURIComponent(FIREBASE_SA.databaseId || '(default)');
+  const proj = encodeURIComponent(FIREBASE_SA.projectId);
+  return `https://firestore.googleapis.com/v1/projects/${proj}/databases/${dbId}/documents/tenant_backups/${encodeURIComponent(safeId)}`;
+}
+
+function saveTenantBackup(tenantId, rawJsonString, summaryObj = {}) {
+  const safeId = sanitizeTenantBackupId(tenantId);
+  const updatedAt = new Date().toISOString();
+  const rawBuf = Buffer.from(String(rawJsonString || '{}'), 'utf8');
+  const gzipBase64 = zlib.gzipSync(rawBuf).toString('base64');
+  const record = {
+    tenantId: safeId,
+    updatedAt,
+    sizeBytes: rawBuf.length,
+    compressedBytes: Buffer.byteLength(gzipBase64, 'utf8'),
+    summary: summaryObj && typeof summaryObj === 'object' ? summaryObj : {},
+    gzipBase64
+  };
+  atomicWriteJson(path.join(BACKUP_DIR, `${safeId}.json`), record);
+
+  if (FIREBASE_SA) {
+    getGoogleAccessToken()
+      .then((token) => httpsRequestJson('PATCH', getFirestoreTenantBackupUrl(safeId), {
+        'Authorization': `Bearer ${token}`
+      }, {
+        fields: {
+          tenantId: { stringValue: safeId },
+          updatedAt: { stringValue: updatedAt },
+          sizeBytes: { integerValue: String(record.sizeBytes) },
+          summaryJson: { stringValue: JSON.stringify(record.summary) },
+          gzipBase64: { stringValue: gzipBase64 }
+        }
+      }))
+      .catch((err) => {
+        console.error(`⚠️ Lỗi đồng bộ backup cơ sở ${safeId} lên Firestore:`, err.message);
+      });
+  }
+  return record;
+}
+
+async function loadTenantBackup(tenantId) {
+  const safeId = sanitizeTenantBackupId(tenantId);
+  const diskPath = path.join(BACKUP_DIR, `${safeId}.json`);
+  let rec = null;
+  try {
+    if (fs.existsSync(diskPath)) {
+      rec = JSON.parse(fs.readFileSync(diskPath, 'utf8'));
+    }
+  } catch (_) {}
+
+  if (!rec && FIREBASE_SA) {
+    try {
+      const token = await getGoogleAccessToken();
+      const res = await httpsRequestJson('GET', getFirestoreTenantBackupUrl(safeId), {
+        'Authorization': `Bearer ${token}`
+      });
+      if (res.status === 200 && res.json && res.json.fields && res.json.fields.gzipBase64) {
+        const fields = res.json.fields;
+        let parsedSummary = {};
+        try {
+          if (fields.summaryJson && fields.summaryJson.stringValue) {
+            parsedSummary = JSON.parse(fields.summaryJson.stringValue);
+          }
+        } catch (_) {}
+        rec = {
+          tenantId: safeId,
+          updatedAt: (fields.updatedAt && fields.updatedAt.stringValue) || '',
+          sizeBytes: Number(fields.sizeBytes && fields.sizeBytes.integerValue) || 0,
+          summary: parsedSummary,
+          gzipBase64: fields.gzipBase64.stringValue
+        };
+        atomicWriteJson(diskPath, rec);
+      }
+    } catch (err) {
+      console.error(`⚠️ Lỗi đọc backup cơ sở ${safeId} từ Firestore:`, err.message);
+    }
+  }
+
+  if (!rec || !rec.gzipBase64) return null;
+  const backupJson = zlib.gunzipSync(Buffer.from(rec.gzipBase64, 'base64')).toString('utf8');
+  return {
+    tenantId: rec.tenantId || safeId,
+    updatedAt: rec.updatedAt || '',
+    sizeBytes: rec.sizeBytes || Buffer.byteLength(backupJson, 'utf8'),
+    summary: rec.summary || {},
+    backupJson
+  };
+}
+
+// =========================================================================
 // REQUEST BODY PARSER
 // =========================================================================
 
@@ -588,7 +733,7 @@ const MIME_TYPES = {
   '.apk': 'application/vnd.android.package-archive'
 };
 
-function readJsonBody(req, res, onParsed, { allowEmpty = false } = {}) {
+function readJsonBody(req, res, onParsed, { allowEmpty = false, maxBytes = MAX_BODY_BYTES } = {}) {
   const chunks = [];
   let totalBytes = 0;
   let aborted = false;
@@ -596,7 +741,7 @@ function readJsonBody(req, res, onParsed, { allowEmpty = false } = {}) {
   req.on('data', chunk => {
     if (aborted) return;
     totalBytes += chunk.length;
-    if (totalBytes > MAX_BODY_BYTES) {
+    if (totalBytes > maxBytes) {
       aborted = true;
       req.pause();
       res.writeHead(413, {
@@ -1137,6 +1282,109 @@ const server = http.createServer((req, res) => {
         });
         return;
       }
+    }
+
+    // ---------------------------------------------------------------------
+    // API 4: Cloud Backup Per-Tenant & Dev Snapshot (Lớp 1 + Lớp 2)
+    // ---------------------------------------------------------------------
+    if (pathname === '/api/tenants/backup' && req.method === 'POST') {
+      readJsonBody(req, res, (body) => {
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          sendJson(res, 400, { success: false, error: "Invalid backup payload" });
+          return;
+        }
+        const auth = authenticateTenantOrDev(req, body);
+        if (!auth.ok) {
+          sendJson(res, auth.status || 401, { success: false, error: auth.error });
+          return;
+        }
+        const rawBackup = typeof body.backupJson === 'string'
+          ? body.backupJson
+          : (body.backupData && typeof body.backupData === 'object' ? JSON.stringify(body.backupData) : '');
+        if (!rawBackup.trim()) {
+          sendJson(res, 400, { success: false, error: "Thiếu dữ liệu backupJson" });
+          return;
+        }
+        try {
+          JSON.parse(rawBackup);
+        } catch (_) {
+          sendJson(res, 400, { success: false, error: "Dữ liệu backupJson không đúng định dạng JSON!" });
+          return;
+        }
+        const rec = saveTenantBackup(auth.tenantId, rawBackup, body.summary || {});
+        sendJson(res, 200, {
+          success: true,
+          tenantId: rec.tenantId,
+          updatedAt: rec.updatedAt,
+          sizeBytes: rec.sizeBytes,
+          summary: rec.summary
+        });
+      }, { maxBytes: MAX_BACKUP_BODY_BYTES });
+      return;
+    }
+
+    if (pathname === '/api/tenants/backup/download' && req.method === 'POST') {
+      readJsonBody(req, res, (body) => {
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          sendJson(res, 400, { success: false, error: "Invalid payload" });
+          return;
+        }
+        const auth = authenticateTenantOrDev(req, body);
+        if (!auth.ok) {
+          sendJson(res, auth.status || 401, { success: false, error: auth.error });
+          return;
+        }
+        loadTenantBackup(auth.tenantId)
+          .then((result) => {
+            if (!result) {
+              sendJson(res, 404, { success: false, error: "Chưa có bản sao lưu đám mây nào cho cơ sở này." });
+              return;
+            }
+            sendJson(res, 200, Object.assign({ success: true }, result));
+          })
+          .catch((err) => {
+            sendJson(res, 500, { success: false, error: err.message });
+          });
+      });
+      return;
+    }
+
+    if (pathname === '/api/tenants/backup' && req.method === 'GET') {
+      if (!requireDevAuth(req, res)) return;
+      const reqId = asString(query.get('tenantId') || query.get('id')).trim();
+      if (!reqId) {
+        sendJson(res, 400, { success: false, error: "Thiếu tham số tenantId" });
+        return;
+      }
+      loadTenantBackup(reqId)
+        .then((result) => {
+          if (!result) {
+            sendJson(res, 404, { success: false, error: "Chưa có bản sao lưu nào cho cơ sở này." });
+            return;
+          }
+          sendJson(res, 200, Object.assign({ success: true }, result));
+        })
+        .catch((err) => {
+          sendJson(res, 500, { success: false, error: err.message });
+        });
+      return;
+    }
+
+    if (pathname === '/api/dev/snapshot' && req.method === 'GET') {
+      if (!requireDevAuth(req, res)) return;
+      sendJson(res, 200, {
+        success: true,
+        exportedAt: new Date().toISOString(),
+        storageMode: storageStatus.mode,
+        tenants: memoryState.tenants,
+        pricingPlans: memoryState.pricingPlans,
+        bankConfig: memoryState.bankConfig,
+        globalMaintenance: memoryState.globalMaintenance,
+        globalMaintenanceMsg: memoryState.globalMaintenanceMsg,
+        appUpdate: memoryState.appUpdate,
+        customDomain: memoryState.customDomain
+      });
+      return;
     }
 
     // ---------------------------------------------------------------------
