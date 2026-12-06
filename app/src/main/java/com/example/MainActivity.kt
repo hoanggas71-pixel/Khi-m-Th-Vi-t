@@ -429,6 +429,75 @@ fun KhiemThiVietApp(store: SpaStore) {
         return
     }
 
+    // Thông báo bản cập nhật App mới nhất từ Web Dev
+    if (store.appUpdateAvailable) {
+        val updateUrl = store.appUpdateDownloadUrl.ifBlank { "${SpaStore.PRIMARY_PORTAL_BASE_URL}/KhiemThiViet-CaiDat.apk" }
+        val updateTitle = store.appUpdateTitle.ifBlank { "Đã có bản cập nhật mới!" }
+        AlertDialog(
+            onDismissRequest = {
+                if (!store.appUpdateForce) {
+                    store.dismissAppUpdateNotice()
+                }
+            },
+            title = {
+                Text(
+                    "🚀 $updateTitle",
+                    fontWeight = FontWeight.Bold,
+                    color = SpaRosewood
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Phiên bản mới: ${store.appUpdateVersion}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = SpaSageGreen
+                    )
+                    if (store.appUpdateMessage.isNotBlank()) {
+                        Text(
+                            store.appUpdateMessage,
+                            fontSize = 14.sp
+                        )
+                    }
+                    Text(
+                        "Vui lòng lên website để tải và cài đặt phiên bản mới nhất.",
+                        fontSize = 12.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl))
+                            context.startActivity(intent)
+                        }.onFailure {
+                            Toast.makeText(context, "Vui lòng mở web $updateUrl để tải bản mới.", Toast.LENGTH_LONG).show()
+                        }
+                        if (!store.appUpdateForce) {
+                            store.dismissAppUpdateNotice()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                    modifier = Modifier.semantics {
+                        contentDescription = "Lên website tải bản cập nhật ứng dụng mới nhất"
+                    }
+                ) {
+                    Text("📥 Lên Web Tải Ngay", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = if (!store.appUpdateForce) {
+                {
+                    TextButton(onClick = { store.dismissAppUpdateNotice() }) {
+                        Text("Để sau")
+                    }
+                }
+            } else null
+        )
+    }
+
     // Khi cài APK lần đầu hoặc khi đã đăng xuất -> Bắt buộc qua màn hình Đăng nhập 1 lần duy nhất
     if (user == null) {
         OneTimeLoginScreen(store = store)

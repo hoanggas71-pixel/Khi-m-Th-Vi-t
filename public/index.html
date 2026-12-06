@@ -85,6 +85,22 @@
       </div>
     </header>
 
+    <!-- Banner thông báo bản cập nhật App mới dành cho Khách hàng (ẩn mặc định) -->
+    <div id="customer-app-update-banner" class="hidden bg-gradient-to-r from-indigo-950 via-slate-900 to-emerald-950/60 border-b border-emerald-500/30 py-2.5 px-4">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-center sm:text-left">
+          <span class="text-base shrink-0">🚀</span>
+          <div>
+            <span id="cust-update-banner-title" class="font-bold text-emerald-300">Đã có bản cập nhật mới!</span>
+            <span id="cust-update-banner-msg" class="text-slate-200 ml-1">Vui lòng tải phiên bản mới nhất của ứng dụng Khiếm Thị Việt.</span>
+          </div>
+        </div>
+        <a id="cust-update-banner-link" href="KhiemThiViet-CaiDat.apk" download="KhiemThiViet-CaiDat.apk" class="shrink-0 px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold rounded-xl transition shadow-md flex items-center gap-1.5">
+          <span>📥</span> <span>Tải Bản Mới Ngay</span>
+        </a>
+      </div>
+    </div>
+
     <!-- Hero Section -->
     <section class="relative overflow-hidden pt-12 pb-16 md:pt-20 md:pb-24 bg-gradient-to-b from-slate-900/80 via-slate-950 to-slate-950 border-b border-slate-800/80">
       <!-- Glow hiệu ứng nền -->
@@ -561,8 +577,8 @@
           <button onclick="openCreateModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-900/30 flex items-center gap-1.5 transition">
             <span>➕</span> <span class="hidden sm:inline">Thêm Chủ Spa Mới</span>
           </button>
-          <button onclick="lockDevPortal()" title="Khóa bảng điều khiển Dev" class="px-2.5 py-2 bg-slate-800/80 hover:bg-rose-900/30 hover:text-rose-300 text-slate-400 border border-slate-700 text-xs font-semibold rounded-xl transition">
-            🔒
+          <button onclick="lockDevPortal()" title="Đăng xuất & khóa phiên Dev trên thiết bị này" class="px-2.5 py-2 bg-slate-800/80 hover:bg-rose-900/30 hover:text-rose-300 text-slate-400 border border-slate-700 text-xs font-semibold rounded-xl transition flex items-center gap-1">
+            <span>🔒</span><span class="hidden xl:inline text-[11px]">Đăng Xuất Dev</span>
           </button>
         </div>
       </div>
@@ -660,6 +676,60 @@
           <button onclick="saveMaintenanceMessage(true)" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 shrink-0 transition">
             💾 Lưu Thông Báo
           </button>
+        </div>
+      </div>
+
+      <!-- App Update Broadcast Control Panel (Dev Thông Báo Bản Cập Nhật Mới Tới App & Web) -->
+      <div id="dev-app-update-panel" class="bg-gradient-to-r from-slate-900 to-emerald-950/30 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xl">🚀</span>
+              <h3 class="text-sm font-bold text-white">Thông Báo Bản Cập Nhật App Mới (App Update Broadcast)</h3>
+              <span id="app-update-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
+                ⚪ Đang Tắt
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 max-w-3xl leading-relaxed">
+              Khi bật, <strong class="text-emerald-300">App Android của mọi Spa</strong> sẽ tự động hiển thị hộp thoại thông báo có bản cập nhật mới kèm nút <strong class="text-slate-200">Lên Web Tải Ngay</strong>, đồng thời hiện banner nổi bật trên Cổng Web Khách Hàng.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="btn-toggle-app-update" onclick="toggleDevAppUpdate()" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg bg-emerald-600 hover:bg-emerald-500 text-white">
+              <span>📢</span> <span id="btn-app-update-label">Bật Thông Báo Cập Nhật</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-3 border-t border-slate-800/80">
+          <div>
+            <label class="font-medium text-slate-300 block mb-1">Phiên bản mới:</label>
+            <input type="text" id="dev-update-version" placeholder="VD: 4.0.1" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white font-mono">
+          </div>
+          <div>
+            <label class="font-medium text-slate-300 block mb-1">Tiêu đề thông báo:</label>
+            <input type="text" id="dev-update-title" placeholder="VD: Đã có bản cập nhật mới!" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+          </div>
+          <div>
+            <label class="font-medium text-slate-300 block mb-1">Link tải bản mới (Web / APK):</label>
+            <input type="text" id="dev-update-url" placeholder="https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-emerald-300 font-mono">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center text-xs">
+          <div class="md:col-span-8">
+            <label class="font-medium text-slate-300 block mb-1">Nội dung cập nhật / Nhắc nhở người dùng:</label>
+            <input type="text" id="dev-update-message" placeholder="VD: Sửa lỗi nhập file Backup cũ, tự động chốt vé lịch sử & tối ưu Sổ quỹ. Vui lòng lên web tải bản mới nhất!" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+          </div>
+          <div class="md:col-span-4 flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end justify-between gap-2 pt-2 md:pt-5">
+            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" id="dev-update-force" class="w-4 h-4 rounded border-slate-600 bg-slate-950 text-emerald-500">
+              <span>Bắt buộc cập nhật (không cho ẩn trên App)</span>
+            </label>
+            <button type="button" onclick="saveDevAppUpdateConfig(true)" class="w-full sm:w-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-1.5">
+              <span>💾</span> Lưu & Phát Thông Báo Cập Nhật
+            </button>
+          </div>
         </div>
       </div>
 
@@ -841,6 +911,10 @@
         <input type="password" id="dev-pin-input" maxlength="10" placeholder="Nhập mã PIN Dev (VD: 123456)" 
                onkeydown="if(event.key==='Enter') verifyDevPin()"
                class="w-full bg-slate-950 border border-slate-700 rounded-xl py-3 text-center text-lg font-mono tracking-widest text-white focus:outline-none focus:border-indigo-500 transition">
+        <label class="flex items-center justify-center gap-2 text-xs text-slate-300 cursor-pointer select-none py-0.5">
+          <input type="checkbox" id="dev-remember-checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-950 text-indigo-500 focus:ring-indigo-500">
+          <span>Ghi nhớ đăng nhập Dev trên thiết bị này</span>
+        </label>
         <div id="dev-pin-error" class="text-xs text-rose-400 hidden font-medium">⚠️ Mã PIN không đúng! Thử lại.</div>
         <button onclick="verifyDevPin()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-950/50 transition flex items-center justify-center gap-1.5">
           <span>🔓</span> Mở Khóa Bảng Điều Khiển Dev
@@ -1630,16 +1704,131 @@
     // Cấu hình Bảng Giá SaaS & Ngân Hàng Dev + Xác thực Dev Server
     // ==========================================
     const STORAGE_KEY_DEV_TOKEN = "dev_auth_token";
+    const STORAGE_KEY_DEV_AUTHED = "dev_authed";
     const STORAGE_KEY_TENANTS_CLEARED = "dev_tenants_explicitly_cleared";
     let serverStorageInfo = { storageMode: "local-ephemeral", cloudSynced: false, hasMutationSinceBoot: false, customDomain: "" };
+    let appUpdateConfig = {
+      enabled: false,
+      version: "4.0.1",
+      title: "Đã có bản cập nhật mới!",
+      message: "Vui lòng lên website để tải và cài đặt phiên bản mới nhất của Khiếm Thị Việt.",
+      downloadUrl: "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk",
+      forceUpdate: false,
+      updatedAt: ""
+    };
+
+    function getStoredDevToken() {
+      return sessionStorage.getItem(STORAGE_KEY_DEV_TOKEN) || localStorage.getItem(STORAGE_KEY_DEV_TOKEN) || "";
+    }
+
+    function isDevAuthedLocally() {
+      return sessionStorage.getItem(STORAGE_KEY_DEV_AUTHED) === "true"
+        || localStorage.getItem(STORAGE_KEY_DEV_AUTHED) === "true";
+    }
+
+    function persistDevSession(token, rememberMe) {
+      sessionStorage.setItem(STORAGE_KEY_DEV_AUTHED, "true");
+      if (token) sessionStorage.setItem(STORAGE_KEY_DEV_TOKEN, token);
+      if (rememberMe) {
+        localStorage.setItem(STORAGE_KEY_DEV_AUTHED, "true");
+        if (token) localStorage.setItem(STORAGE_KEY_DEV_TOKEN, token);
+      } else {
+        localStorage.removeItem(STORAGE_KEY_DEV_AUTHED);
+        localStorage.removeItem(STORAGE_KEY_DEV_TOKEN);
+      }
+    }
+
+    function clearDevSession() {
+      sessionStorage.removeItem(STORAGE_KEY_DEV_AUTHED);
+      sessionStorage.removeItem(STORAGE_KEY_DEV_TOKEN);
+      localStorage.removeItem(STORAGE_KEY_DEV_AUTHED);
+      localStorage.removeItem(STORAGE_KEY_DEV_TOKEN);
+    }
 
     function getDevAuthHeaders(extra = {}) {
       const headers = Object.assign({ "Content-Type": "application/json" }, extra);
-      const token = sessionStorage.getItem(STORAGE_KEY_DEV_TOKEN);
+      const token = getStoredDevToken();
       if (token) {
         headers["Authorization"] = "Bearer " + token;
       }
       return headers;
+    }
+
+    function updateAppUpdateUI() {
+      const cfg = appUpdateConfig || {};
+      const badge = document.getElementById("app-update-status-badge");
+      const btn = document.getElementById("btn-toggle-app-update");
+      const btnLabel = document.getElementById("btn-app-update-label");
+      if (badge) {
+        if (cfg.enabled) {
+          badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/40";
+          badge.innerText = `🟢 Đang Phát v${cfg.version || "4.0.1"}`;
+        } else {
+          badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700";
+          badge.innerText = "⚪ Đang Tắt";
+        }
+      }
+      if (btn && btnLabel) {
+        if (cfg.enabled) {
+          btn.className = "px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg bg-rose-600/80 hover:bg-rose-600 text-white";
+          btnLabel.innerText = "Tắt Thông Báo Cập Nhật";
+        } else {
+          btn.className = "px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg bg-emerald-600 hover:bg-emerald-500 text-white";
+          btnLabel.innerText = "Bật Thông Báo Cập Nhật";
+        }
+      }
+      const verEl = document.getElementById("dev-update-version");
+      const titleEl = document.getElementById("dev-update-title");
+      const urlEl = document.getElementById("dev-update-url");
+      const msgEl = document.getElementById("dev-update-message");
+      const forceEl = document.getElementById("dev-update-force");
+      if (verEl && document.activeElement !== verEl) verEl.value = cfg.version || "4.0.1";
+      if (titleEl && document.activeElement !== titleEl) titleEl.value = cfg.title || "Đã có bản cập nhật mới!";
+      if (urlEl && document.activeElement !== urlEl) urlEl.value = cfg.downloadUrl || "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk";
+      if (msgEl && document.activeElement !== msgEl) msgEl.value = cfg.message || "";
+      if (forceEl) forceEl.checked = Boolean(cfg.forceUpdate);
+
+      // Banner phía Cổng Khách Hàng
+      const custBanner = document.getElementById("customer-app-update-banner");
+      if (custBanner) {
+        custBanner.classList.toggle("hidden", !cfg.enabled);
+        if (cfg.enabled) {
+          const bTitle = document.getElementById("cust-update-banner-title");
+          const bMsg = document.getElementById("cust-update-banner-msg");
+          const bLink = document.getElementById("cust-update-banner-link");
+          if (bTitle) bTitle.innerText = `${cfg.title || "Đã có bản cập nhật mới!"} (v${cfg.version || "4.0.1"})`;
+          if (bMsg) bMsg.innerText = cfg.message || "Vui lòng tải phiên bản mới nhất trên website.";
+          if (bLink) bLink.href = cfg.downloadUrl || "KhiemThiViet-CaiDat.apk";
+        }
+      }
+    }
+
+    function readDevAppUpdateFormIntoState() {
+      const ver = (document.getElementById("dev-update-version")?.value || "").trim() || "4.0.1";
+      const title = (document.getElementById("dev-update-title")?.value || "").trim() || "Đã có bản cập nhật mới!";
+      const downloadUrl = (document.getElementById("dev-update-url")?.value || "").trim() || "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk";
+      const message = (document.getElementById("dev-update-message")?.value || "").trim() || "Vui lòng lên website để tải phiên bản mới nhất.";
+      const forceUpdate = Boolean(document.getElementById("dev-update-force")?.checked);
+      appUpdateConfig = Object.assign({}, appUpdateConfig, { version: ver, title, downloadUrl, message, forceUpdate });
+    }
+
+    async function toggleDevAppUpdate() {
+      readDevAppUpdateFormIntoState();
+      appUpdateConfig.enabled = !appUpdateConfig.enabled;
+      updateAppUpdateUI();
+      await saveDevAppUpdateConfig(false);
+      showToast(appUpdateConfig.enabled
+        ? `🚀 Đã BẬT phát thông báo cập nhật v${appUpdateConfig.version} tới App & Web!`
+        : "⚪ Đã TẮT thông báo cập nhật App.");
+    }
+
+    async function saveDevAppUpdateConfig(withToast = true) {
+      readDevAppUpdateFormIntoState();
+      updateAppUpdateUI();
+      await syncPortalConfigToServer();
+      if (withToast) {
+        showToast(`💾 Đã lưu cấu hình cập nhật App v${appUpdateConfig.version}!`);
+      }
     }
 
     function loadPricingConfig() {
@@ -1677,7 +1866,7 @@
     }
 
     async function syncPortalConfigToServer() {
-      if (!sessionStorage.getItem(STORAGE_KEY_DEV_TOKEN)) return;
+      if (!getStoredDevToken()) return;
       try {
         await fetch('/api/system/portal-config', {
           method: 'POST',
@@ -1686,7 +1875,8 @@
             pricingPlans,
             bankConfig,
             globalMaintenance: isGlobalMaintenance,
-            globalMaintenanceMsg
+            globalMaintenanceMsg,
+            appUpdate: appUpdateConfig
           })
         });
       } catch (e) {}
@@ -1714,9 +1904,13 @@
             globalMaintenanceMsg = data.globalMaintenanceMsg;
             localStorage.setItem(STORAGE_KEY_MAINTENANCE_MSG, globalMaintenanceMsg);
           }
+          if (data.appUpdate && typeof data.appUpdate === 'object') {
+            appUpdateConfig = Object.assign({}, appUpdateConfig, data.appUpdate);
+          }
           populatePlanSelectDropdowns();
           renderCustomerPricing();
           updateMaintenanceUI();
+          updateAppUpdateUI();
         }
       } catch (e) {}
     }
@@ -1771,7 +1965,7 @@
         } else if (explicitClear) {
           localStorage.setItem(STORAGE_KEY_TENANTS_CLEARED, "true");
         }
-        if (sessionStorage.getItem(STORAGE_KEY_DEV_TOKEN)) {
+        if (getStoredDevToken()) {
           fetch('/api/tenants', {
             method: 'POST',
             headers: getDevAuthHeaders(),
@@ -1784,7 +1978,7 @@
     async function syncTenantsWithApi() {
       try {
         const statusInfo = await refreshServerStorageStatus();
-        const isDev = Boolean(sessionStorage.getItem(STORAGE_KEY_DEV_TOKEN));
+        const isDev = Boolean(getStoredDevToken());
         const res = await fetch('/api/tenants', {
           headers: isDev ? getDevAuthHeaders() : {}
         });
@@ -1850,16 +2044,37 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function promptDevLogin() {
-      const isDevAuthed = sessionStorage.getItem("dev_authed") === "true";
-      if (isDevAuthed) {
-        switchToDevView();
-      } else {
-        document.getElementById("dev-pin-modal").classList.remove("hidden");
-        setTimeout(() => {
-          document.getElementById("dev-pin-input").focus();
-        }, 100);
+    async function promptDevLogin() {
+      if (isDevAuthedLocally()) {
+        const token = getStoredDevToken();
+        if (token) {
+          try {
+            const res = await fetch('/api/dev/session', {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) {
+              switchToDevView();
+              await syncTenantsWithApi();
+              await loadSystemAiConfig();
+              return;
+            }
+            if (res.status === 401) {
+              clearDevSession();
+            }
+          } catch (e) {
+            // Mạng tạm thời offline: vẫn giữ phiên đã lưu trên thiết bị
+            switchToDevView();
+            return;
+          }
+        } else if (sessionStorage.getItem(STORAGE_KEY_DEV_AUTHED) === "true" || localStorage.getItem(STORAGE_KEY_DEV_AUTHED) === "true") {
+          switchToDevView();
+          return;
+        }
       }
+      document.getElementById("dev-pin-modal").classList.remove("hidden");
+      setTimeout(() => {
+        document.getElementById("dev-pin-input").focus();
+      }, 100);
     }
 
     function closeDevPinModal() {
@@ -1870,6 +2085,7 @@
 
     async function verifyDevPin() {
       const input = document.getElementById("dev-pin-input").value.trim();
+      const rememberMe = Boolean(document.getElementById("dev-remember-checkbox")?.checked);
       const errEl = document.getElementById("dev-pin-error");
       if (!input) {
         errEl.classList.remove("hidden");
@@ -1880,17 +2096,18 @@
         const res = await fetch('/api/dev/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin: input })
+          body: JSON.stringify({ pin: input, rememberMe })
         });
         const data = await res.json().catch(() => null);
         if (res.ok && data && data.success && data.token) {
-          sessionStorage.setItem(STORAGE_KEY_DEV_TOKEN, data.token);
-          sessionStorage.setItem("dev_authed", "true");
+          persistDevSession(data.token, rememberMe);
           closeDevPinModal();
           switchToDevView();
           await syncTenantsWithApi();
           await loadSystemAiConfig();
-          showToast("🔓 Đã mở khóa Bảng Điều Hành Dev Super Admin!");
+          showToast(rememberMe
+            ? "🔓 Đã mở khóa Dev & ghi nhớ đăng nhập trên thiết bị này!"
+            : "🔓 Đã mở khóa Bảng Điều Hành Dev Super Admin!");
           return;
         }
         if (res.status === 401) {
@@ -1903,7 +2120,7 @@
         // Fallback offline nếu mở file HTML trực tiếp không qua server
         const currentPin = localStorage.getItem(STORAGE_KEY_DEV_PIN) || DEFAULT_DEV_PIN;
         if (input === currentPin) {
-          sessionStorage.setItem("dev_authed", "true");
+          persistDevSession("", rememberMe);
           closeDevPinModal();
           switchToDevView();
           showToast("🔓 Đã mở khóa Bảng Điều Hành Dev (Offline)!");
@@ -1917,10 +2134,9 @@
     }
 
     function lockDevPortal() {
-      sessionStorage.removeItem("dev_authed");
-      sessionStorage.removeItem(STORAGE_KEY_DEV_TOKEN);
+      clearDevSession();
       switchToCustomerView();
-      showToast("🔒 Đã khóa bảng điều khiển Dev!");
+      showToast("🔒 Đã đăng xuất & khóa phiên Dev trên thiết bị này!");
     }
 
     // ==========================================

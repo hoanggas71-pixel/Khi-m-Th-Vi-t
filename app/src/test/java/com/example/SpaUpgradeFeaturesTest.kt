@@ -100,4 +100,41 @@ class SpaUpgradeFeaturesTest {
         assertFalse(store.isGlobalMaintenance)
         assertEquals("", store.globalMaintenanceMessage)
     }
+
+    @Test
+    fun testAppUpdateBroadcastPayloadAndDismiss() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences(SpaStore.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        val store = SpaStore(context)
+
+        assertFalse(store.appUpdateAvailable)
+
+        val optionalPayload = org.json.JSONObject().apply {
+            put("enabled", true)
+            put("version", "4.0.2")
+            put("title", "Bản mới v4.0.2")
+            put("message", "Lên web tải bản mới nhất")
+            put("downloadUrl", "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk")
+            put("forceUpdate", false)
+            put("updatedAt", "2026-12-06T05:00:00Z")
+        }
+        store.applyAppUpdatePayload(optionalPayload)
+        assertTrue(store.appUpdateAvailable)
+        assertEquals("4.0.2", store.appUpdateVersion)
+
+        // Dismissing optional update hides it and ignores duplicate payloads with same version/updatedAt
+        store.dismissAppUpdateNotice()
+        assertFalse(store.appUpdateAvailable)
+        store.applyAppUpdatePayload(optionalPayload)
+        assertFalse(store.appUpdateAvailable)
+
+        // New forced update overrides dismiss
+        val forcePayload = org.json.JSONObject(optionalPayload.toString()).apply {
+            put("version", "4.0.3")
+            put("forceUpdate", true)
+        }
+        store.applyAppUpdatePayload(forcePayload)
+        assertTrue(store.appUpdateAvailable)
+        assertTrue(store.appUpdateForce)
+    }
 }

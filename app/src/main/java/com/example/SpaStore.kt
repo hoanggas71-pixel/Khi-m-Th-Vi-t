@@ -236,6 +236,19 @@ class SpaStore(context: Context) {
         private set
     var globalMaintenanceMessage by mutableStateOf("")
         private set
+    var appUpdateAvailable by mutableStateOf(false)
+        private set
+    var appUpdateVersion by mutableStateOf("")
+        private set
+    var appUpdateTitle by mutableStateOf("")
+        private set
+    var appUpdateMessage by mutableStateOf("")
+        private set
+    var appUpdateDownloadUrl by mutableStateOf("")
+        private set
+    var appUpdateForce by mutableStateOf(false)
+        private set
+    private var currentAppUpdateKey: String = ""
 
     val roomDb by lazy {
         SpaDatabase.getInstance(appContext)
@@ -441,6 +454,11 @@ class SpaStore(context: Context) {
         runCatching {
             isGeminiConnected = layGeminiApiKey().isNotBlank()
             dongBoGeminiApiKeyTuServer()
+        }
+
+        // Kiểm tra thông báo bản cập nhật App mới nhất từ Web Portal (.id.vn / Render)
+        runCatching {
+            checkAppUpdateFromServer()
         }
     }
 
@@ -1184,7 +1202,65 @@ class SpaStore(context: Context) {
 
     private var localTenantPollJob: kotlinx.coroutines.Job? = null
 
+    private var appUpdateCheckJob: kotlinx.coroutines.Job? = null
+
+    fun applyAppUpdatePayload(appObj: JSONObject?) {
+        if (appObj == null || !appObj.optBoolean("enabled", false)) {
+            appUpdateAvailable = false
+            return
+        }
+        val ver = appObj.optString("version", "4.0.1").trim().ifBlank { "4.0.1" }
+        val updatedAt = appObj.optString("updatedAt", "").trim()
+        val updateKey = "$ver|$updatedAt"
+        val force = appObj.optBoolean("forceUpdate", false)
+        val dismissedKey = prefs.getString("dismissed_app_update_key", "") ?: ""
+
+        currentAppUpdateKey = updateKey
+        appUpdateVersion = ver
+        appUpdateTitle = appObj.optString("title", "Đã có bản cập nhật mới!").trim().ifBlank { "Đã có bản cập nhật mới!" }
+        appUpdateMessage = appObj.optString("message", "Vui lòng lên website để tải và cài đặt phiên bản mới nhất.").trim()
+        appUpdateDownloadUrl = appObj.optString("downloadUrl", "$PRIMARY_PORTAL_BASE_URL/KhiemThiViet-CaiDat.apk").trim()
+            .ifBlank { "$PRIMARY_PORTAL_BASE_URL/KhiemThiViet-CaiDat.apk" }
+        appUpdateForce = force
+        appUpdateAvailable = force || (dismissedKey != updateKey)
+    }
+
+    fun dismissAppUpdateNotice() {
+        if (appUpdateForce) return
+        if (currentAppUpdateKey.isNotBlank()) {
+            prefs.edit().putString("dismissed_app_update_key", currentAppUpdateKey).apply()
+        }
+        appUpdateAvailable = false
+    }
+
+    fun checkAppUpdateFromServer() {
+        if (appUpdateCheckJob?.isActive == true) return
+        appUpdateCheckJob = CoroutineScope(Dispatchers.IO).launch {
+            val urls = buildPortalBaseUrls().map { "$it/api/app-update" }
+            for (urlStr in urls) {
+                try {
+                    val isRemoteHttps = urlStr.startsWith("https://")
+                    val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = if (isRemoteHttps) 5000 else 1200
+                        readTimeout = if (isRemoteHttps) 5000 else 1200
+                        requestMethod = "GET"
+                    }
+                    if (conn.responseCode == 200) {
+                        val res = conn.inputStream.bufferedReader().use { it.readText() }
+                        val json = org.json.JSONObject(res)
+                        val appObj = json.optJSONObject("appUpdate")
+                        withContext(Dispatchers.Main) {
+                            applyAppUpdatePayload(appObj)
+                        }
+                        break
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
     fun startTenantStatusListener() {
+        checkAppUpdateFromServer()
         val tId = currentTenantId
         val db = firestoreDb
         if (db != null) {

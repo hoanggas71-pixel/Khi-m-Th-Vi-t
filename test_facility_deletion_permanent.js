@@ -136,16 +136,23 @@ async function runTests() {
     assert.strictEqual(unauthCfg.status, 401);
     console.log('✓ Test 2: Chặn toàn bộ API ghi khi chưa xác thực (401) & ẩn tempPin với khách công khai');
 
-    // 3. Dev Login (wrong PIN 401, right PIN 200 + Bearer token)
+    // 3. Dev Login (wrong PIN 401, right PIN 200 + Bearer token, rememberMe 30d + /api/dev/session)
     const badLogin = await request('POST', '/api/dev/login', { pin: '000000' });
     assert.strictEqual(badLogin.status, 401);
-    const goodLogin = await request('POST', '/api/dev/login', { pin: DEV_PIN });
+    const unauthSession = await request('GET', '/api/dev/session');
+    assert.strictEqual(unauthSession.status, 401);
+    const goodLogin = await request('POST', '/api/dev/login', { pin: DEV_PIN, rememberMe: true });
     assert.strictEqual(goodLogin.status, 200);
     assert.strictEqual(goodLogin.json.success, true);
+    assert.strictEqual(goodLogin.json.rememberMe, true);
+    assert.strictEqual(goodLogin.json.expiresInSeconds, 30 * 86400);
     const authHeader = { Authorization: `Bearer ${goodLogin.json.token}` };
+    const goodSession = await request('GET', '/api/dev/session', null, authHeader);
+    assert.strictEqual(goodSession.status, 200);
+    assert.strictEqual(goodSession.json.authenticated, true);
     const devList = await request('GET', '/api/tenants', null, authHeader);
     assert.strictEqual(devList.json[0].tempPin, '654321', 'Dev GET should include tempPin');
-    console.log('✓ Test 3: POST /api/dev/login cấp HMAC Bearer Token chuẩn');
+    console.log('✓ Test 3: POST /api/dev/login cấp HMAC Bearer Token chuẩn (hỗ trợ Ghi nhớ 30 ngày & /api/dev/session)');
 
     // 4. License check & auto-lock on expiredAt + extend +30 days unlocks immediately
     const activeCheck = await request('GET', '/api/check-license?phone=0911222333');
@@ -188,18 +195,30 @@ async function runTests() {
     assert.strictEqual(newPinOk.json.success, true);
     console.log('✓ Test 5: Chặn PIN cửa hậu (247208/1234/rỗng) & Chủ Spa tự đổi PIN an toàn qua /api/tenants/change-pin');
 
-    // 6. Server-side Pricing & Bank Config persistence
+    // 6. Server-side Pricing, Bank Config & App Update Broadcast persistence
     const saveCfg = await request('POST', '/api/system/portal-config', {
       pricingPlans: [{ id: '1_month', name: 'Dùng Thử 1 Tháng', days: 30, fee: 0, enabled: true, tag: 'Free' }],
       bankConfig: { bankCode: 'VCB', bankName: 'Vietcombank', accountNo: '99998888', accountName: 'TEST OWNER' },
-      customDomain: 'spa.id.vn'
+      customDomain: 'spa.id.vn',
+      appUpdate: {
+        enabled: true,
+        version: '4.0.2',
+        title: 'Bản cập nhật v4.0.2',
+        message: 'Lên web tải bản mới nhất!',
+        downloadUrl: 'https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk',
+        forceUpdate: false
+      }
     }, authHeader);
     assert.strictEqual(saveCfg.status, 200);
     const getCfg = await request('GET', '/api/system/portal-config');
     assert.strictEqual(getCfg.json.pricingPlans[0].name, 'Dùng Thử 1 Tháng');
     assert.strictEqual(getCfg.json.bankConfig.bankCode, 'VCB');
     assert.strictEqual(getCfg.json.customDomain, 'spa.id.vn');
-    console.log('✓ Test 6: Lưu & đồng bộ Bảng giá, Ngân hàng và tên miền .id.vn phía server');
+    const getAppUpdate = await request('GET', '/api/app-update');
+    assert.strictEqual(getAppUpdate.status, 200);
+    assert.strictEqual(getAppUpdate.json.appUpdate.enabled, true);
+    assert.strictEqual(getAppUpdate.json.appUpdate.version, '4.0.2');
+    console.log('✓ Test 6: Lưu & đồng bộ Bảng giá, Ngân hàng, tên miền .id.vn và Thông báo cập nhật App (/api/app-update)');
 
     // 7. Delete single & delete all -> restart stays empty [] + coldStartEmpty flag
     const delAll = await request('DELETE', '/api/tenants?all=true', null, authHeader);

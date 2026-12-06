@@ -32,6 +32,30 @@ const DEFAULT_BANK_CONFIG = {
   apkDownloadUrl: ""
 };
 
+const DEFAULT_APP_UPDATE = {
+  enabled: false,
+  version: "4.0.1",
+  title: "Đã có bản cập nhật mới!",
+  message: "Vui lòng lên website để tải và cài đặt phiên bản mới nhất của Khiếm Thị Việt.",
+  downloadUrl: `https://${CUSTOM_DOMAIN}/KhiemThiViet-CaiDat.apk`,
+  forceUpdate: false,
+  updatedAt: ""
+};
+
+function normalizeAppUpdate(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const fallbackUrl = `https://${CUSTOM_DOMAIN}/KhiemThiViet-CaiDat.apk`;
+  return {
+    enabled: Boolean(src.enabled),
+    version: asString(src.version || DEFAULT_APP_UPDATE.version).trim() || DEFAULT_APP_UPDATE.version,
+    title: asString(src.title || DEFAULT_APP_UPDATE.title).trim() || DEFAULT_APP_UPDATE.title,
+    message: asString(src.message || DEFAULT_APP_UPDATE.message).trim() || DEFAULT_APP_UPDATE.message,
+    downloadUrl: asString(src.downloadUrl).trim() || fallbackUrl,
+    forceUpdate: Boolean(src.forceUpdate),
+    updatedAt: asString(src.updatedAt).trim()
+  };
+}
+
 // =========================================================================
 // HELPERS: DATE / LICENSE / CRYPTO / HTTP
 // =========================================================================
@@ -101,9 +125,10 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function createDevToken() {
-  const exp = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
-  const payload = Buffer.from(JSON.stringify({ role: 'DEV', exp })).toString('base64url');
+function createDevToken(rememberMe = false) {
+  const ttlMs = rememberMe ? (30 * 24 * 60 * 60 * 1000) : (24 * 60 * 60 * 1000);
+  const exp = Date.now() + ttlMs;
+  const payload = Buffer.from(JSON.stringify({ role: 'DEV', exp, rememberMe: Boolean(rememberMe) })).toString('base64url');
   const sig = crypto.createHmac('sha256', DEV_SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
@@ -376,6 +401,7 @@ let memoryState = {
   bankConfig: Object.assign({}, DEFAULT_BANK_CONFIG, initialLocalCfg.bankConfig || {}),
   globalMaintenance: Boolean(initialLocalCfg.globalMaintenance),
   globalMaintenanceMsg: asString(initialLocalCfg.globalMaintenanceMsg || "Hệ thống đang bảo trì nâng cấp kỹ thuật định kỳ để nâng cao chất lượng dịch vụ."),
+  appUpdate: normalizeAppUpdate(initialLocalCfg.appUpdate),
   customDomain: asString(initialLocalCfg.customDomain || CUSTOM_DOMAIN),
   updatedAt: initialLocalCfg.updatedAt || null
 };
@@ -401,6 +427,7 @@ function persistMemoryStateToDisk() {
     bankConfig: memoryState.bankConfig,
     globalMaintenance: memoryState.globalMaintenance,
     globalMaintenanceMsg: memoryState.globalMaintenanceMsg,
+    appUpdate: memoryState.appUpdate,
     customDomain: memoryState.customDomain,
     updatedAt: memoryState.updatedAt
   });
@@ -459,6 +486,9 @@ async function hydrateStateFromCloudOnStartup() {
       }
       if (remote.globalMaintenanceMsg) {
         memoryState.globalMaintenanceMsg = asString(remote.globalMaintenanceMsg);
+      }
+      if (remote.appUpdate && typeof remote.appUpdate === 'object') {
+        memoryState.appUpdate = normalizeAppUpdate(remote.appUpdate);
       }
       if (remote.customDomain) {
         memoryState.customDomain = asString(remote.customDomain);
@@ -682,11 +712,13 @@ const server = http.createServer((req, res) => {
           sendJson(res, 401, { success: false, error: "Sai mã PIN quản trị Dev Super Admin!" });
           return;
         }
-        const token = createDevToken();
+        const rememberMe = Boolean(body && body.rememberMe);
+        const token = createDevToken(rememberMe);
         sendJson(res, 200, {
           success: true,
           token,
-          expiresInSeconds: 86400,
+          rememberMe,
+          expiresInSeconds: rememberMe ? (30 * 86400) : 86400,
           storageMode: storageStatus.mode,
           cloudSynced: storageStatus.cloudSynced
         });
@@ -694,8 +726,30 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    if (pathname === '/api/dev/session' && req.method === 'GET') {
+      if (!isDevAuthenticated(req)) {
+        sendJson(res, 401, { success: false, authenticated: false });
+        return;
+      }
+      sendJson(res, 200, {
+        success: true,
+        authenticated: true,
+        storageMode: storageStatus.mode,
+        cloudSynced: storageStatus.cloudSynced
+      });
+      return;
+    }
+
+    if (pathname === '/api/app-update' && req.method === 'GET') {
+      sendJson(res, 200, {
+        success: true,
+        appUpdate: memoryState.appUpdate
+      });
+      return;
+    }
+
     // ---------------------------------------------------------------------
-    // API 1d: Portal Config (Pricing Plans, Bank Info, Custom Domain, Maintenance)
+    // API 1d: Portal Config (Pricing Plans, Bank Info, Custom Domain, Maintenance, App Update)
     // ---------------------------------------------------------------------
     if (pathname === '/api/system/portal-config') {
       if (req.method === 'GET') {
@@ -705,6 +759,7 @@ const server = http.createServer((req, res) => {
           bankConfig: memoryState.bankConfig,
           globalMaintenance: memoryState.globalMaintenance,
           globalMaintenanceMsg: memoryState.globalMaintenanceMsg,
+          appUpdate: memoryState.appUpdate,
           customDomain: memoryState.customDomain || CUSTOM_DOMAIN,
           updatedAt: memoryState.updatedAt
         });
@@ -741,6 +796,11 @@ const server = http.createServer((req, res) => {
           if (payload.globalMaintenanceMsg !== undefined) {
             memoryState.globalMaintenanceMsg = asString(payload.globalMaintenanceMsg).trim();
           }
+          if (payload.appUpdate && typeof payload.appUpdate === 'object') {
+            memoryState.appUpdate = normalizeAppUpdate(Object.assign({}, memoryState.appUpdate, payload.appUpdate, {
+              updatedAt: new Date().toISOString()
+            }));
+          }
           if (payload.customDomain !== undefined) {
             memoryState.customDomain = asString(payload.customDomain).trim();
           }
@@ -754,6 +814,7 @@ const server = http.createServer((req, res) => {
             bankConfig: memoryState.bankConfig,
             globalMaintenance: memoryState.globalMaintenance,
             globalMaintenanceMsg: memoryState.globalMaintenanceMsg,
+            appUpdate: memoryState.appUpdate,
             customDomain: memoryState.customDomain,
             updatedAt: memoryState.updatedAt
           });
