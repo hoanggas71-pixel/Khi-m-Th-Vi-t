@@ -395,7 +395,9 @@ class SpaStore(context: Context) {
         } else {
             purgeMockDataForCustomTenants()
             migrateLegacyAccountsAndMenuIfNeeded()
+            val repairedLegacy = chuanHoaDuLieuImportCuNeuCan()
             dongBoTatCaPhieuThuChiTuVeDaChot(luuNgay = true)
+            if (repairedLegacy) saveToPrefs()
         }
 
         // Khôi phục tài khoản đã đăng nhập 1 lần duy nhất trên thiết bị
@@ -1650,6 +1652,98 @@ class SpaStore(context: Context) {
      * Nhập toàn bộ dữ liệu từ file JSON Backup (Hỗ trợ tự động cả cấu trúc Backup cũ menu_mới_nhất_2.json
      * với trường 'ck', 'tks', 'dvIds' dạng chuỗi VÀ cấu trúc Backup mới).
      */
+    private fun parseEpochMillis(raw: Any?): Long? {
+        if (raw == null || raw === JSONObject.NULL) return null
+        val num = when (raw) {
+            is Number -> raw.toLong()
+            is String -> raw.trim().toLongOrNull()
+            else -> raw.toString().trim().toLongOrNull()
+        } ?: return null
+        return when {
+            num >= 1_000_000_000_000L -> num
+            num >= 1_000_000_000L -> num * 1000L
+            else -> null
+        }
+    }
+
+    private fun chuanHoaNgayBackup(raw: Any?, fallbackEpochRaw: Any? = null): String {
+        val epoch = parseEpochMillis(raw)
+        if (epoch != null) {
+            return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(epoch))
+        }
+        val str = if (raw == null || raw === JSONObject.NULL) "" else raw.toString().trim()
+        if (Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(str)) return str
+        val dmyMatch = Regex("^(\\d{1,2})/(\\d{1,2})/(\\d{4})$").find(str)
+        if (dmyMatch != null) {
+            val (d, m, y) = dmyMatch.destructured
+            return "%04d-%02d-%02d".format(y.toInt(), m.toInt(), d.toInt())
+        }
+        val fbEpoch = parseEpochMillis(fallbackEpochRaw)
+        if (fbEpoch != null) {
+            return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(fbEpoch))
+        }
+        return todayDateStr()
+    }
+
+    private fun chuanHoaGioBackup(raw: Any?, defaultValue: String = ""): String {
+        if (raw == null || raw === JSONObject.NULL) return defaultValue
+        val epoch = parseEpochMillis(raw)
+        if (epoch != null) {
+            return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(epoch))
+        }
+        val str = raw.toString().trim()
+        if (str.isBlank() || str == "0" || str == "-1") return defaultValue
+        return str
+    }
+
+    /**
+     * Tự động sửa dữ liệu cũ đã lỡ nhập trước đó (epoch ms trong ngay/tgbd/tgkt và vé lịch sử bị kẹt ở Chờ chốt).
+     */
+    fun chuanHoaDuLieuImportCuNeuCan(): Boolean {
+        var changed = false
+        for (i in dks.indices) {
+            val dk = dks[i]
+            if (parseEpochMillis(dk.ngay) != null) {
+                dks[i] = dk.copy(ngay = chuanHoaNgayBackup(dk.ngay))
+                changed = true
+            }
+        }
+        for (i in luots.indices) {
+            val ve = luots[i]
+            val epochBd = parseEpochMillis(ve.tgbd)
+            val epochKt = parseEpochMillis(ve.tgkt)
+            val epochNgay = parseEpochMillis(ve.ngay)
+            if (epochBd != null || epochKt != null || epochNgay != null) {
+                val fixedNgay = when {
+                    epochNgay != null -> chuanHoaNgayBackup(epochNgay)
+                    Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(ve.ngay.trim()) -> {
+                        // Nếu ngay trước đó bị gán mặc định thành todayDateStr() do file cũ thiếu ngay, ưu tiên ngày thực từ tgbd/tgkt
+                        if (epochBd != null || epochKt != null) chuanHoaNgayBackup(null, fallbackEpochRaw = epochBd ?: epochKt) else ve.ngay.trim()
+                    }
+                    else -> chuanHoaNgayBackup(ve.ngay, fallbackEpochRaw = epochBd ?: epochKt)
+                }
+                val fixedBd = chuanHoaGioBackup(ve.tgbd, ve.tgbd)
+                val fixedKt = chuanHoaGioBackup(ve.tgkt, "")
+                val fixedDaXacNhan = ve.daXacNhan || (epochKt != null && fixedKt.isNotBlank())
+                luots[i] = ve.copy(
+                    ngay = fixedNgay,
+                    tgbd = fixedBd,
+                    tgkt = fixedKt,
+                    daXacNhan = fixedDaXacNhan
+                )
+                changed = true
+            }
+        }
+        for (i in tcs.indices) {
+            val tc = tcs[i]
+            if (parseEpochMillis(tc.ngay) != null) {
+                tcs[i] = tc.copy(ngay = chuanHoaNgayBackup(tc.ngay))
+                changed = true
+            }
+        }
+        return changed
+    }
+
     fun nhapDuLieuTuJsonBackup(rawJson: String, ghiDeToanBo: Boolean = false): Result<String> {
         return try {
             val root = JSONObject(rawJson.trim())
@@ -1769,7 +1863,7 @@ class SpaStore(context: Context) {
                 }
             }
 
-            // 5. Đọc Đăng ký gói (dks)
+            // 5. Đọc Đăng ký gói (dks) — Hỗ trợ cả định dạng mới (daDung: Boolean, luotDaDung: Int) và file cũ (ngay: epoch ms, daDung: Int, luotDaDung: "id:9,...")
             root.optJSONArray("dks")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
@@ -1777,42 +1871,71 @@ class SpaStore(context: Context) {
                     val khId = o.opt("khId")?.toString()?.trim().orEmpty()
                     val goiId = o.opt("goiId")?.toString()?.trim().orEmpty()
                     if (khId.isBlank() || goiId.isBlank()) continue
-                    val ngay = o.optString("ngay", todayDateStr())
-                    val daDung = o.optBoolean("daDung", false)
-                    val luotDaDung = o.optInt("luotDaDung", 0)
-                    val dkItem = DK(id = id, khId = khId, goiId = goiId, ngay = ngay, daDung = daDung, luotDaDung = luotDaDung)
+                    val ngay = chuanHoaNgayBackup(o.opt("ngay"))
+                    val rawDaDung = o.opt("daDung")
+                    val rawLuotDaDung = o.opt("luotDaDung")
+                    val parsedLuotDaDung = when {
+                        rawLuotDaDung is Number -> rawLuotDaDung.toInt()
+                        rawDaDung is Number -> rawDaDung.toInt()
+                        rawLuotDaDung is String && rawLuotDaDung.contains(":") -> {
+                            rawLuotDaDung.split(",").sumOf { part ->
+                                part.substringAfter(":", "0").trim().toIntOrNull() ?: 0
+                            }
+                        }
+                        else -> o.optInt("luotDaDung", 0)
+                    }
+                    val goiSoBuoi = gois.firstOrNull { it.id == goiId }?.soBuoi ?: 10
+                    val daDung = when (rawDaDung) {
+                        is Boolean -> rawDaDung
+                        is Number -> rawDaDung.toInt() >= goiSoBuoi
+                        else -> parsedLuotDaDung >= goiSoBuoi
+                    }
+                    val dkItem = DK(id = id, khId = khId, goiId = goiId, ngay = ngay, daDung = daDung, luotDaDung = parsedLuotDaDung)
                     val existingIdx = dks.indexOfFirst { it.id == id }
                     if (existingIdx >= 0) dks[existingIdx] = dkItem else dks.add(dkItem)
                     countDk++
                 }
             }
 
-            // 6. Đọc Vé phục vụ (luots)
+            // 6. Đọc Vé phục vụ (luots) — Hỗ trợ cả 'daXacNhan' (mới) và 'xn' (file cũ), chuẩn hóa epoch ms -> HH:mm & yyyy-MM-dd
             root.optJSONArray("luots")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     val id = o.opt("id")?.toString()?.trim().orEmpty().ifBlank { "ve_${shortId()}" }
-                    val khId = o.opt("khId")?.toString()?.trim().orEmpty()
+                    val khId = o.opt("khId")?.toString()?.trim().orEmpty().let { if (it == "-1" || it == "0") "" else it }
                     val nvId = o.opt("nvId")?.toString()?.trim().orEmpty()
                     val dvIdsList = mutableListOf<String>()
-                    val rawDvIds = o.opt("dvIds")
-                    when (rawDvIds) {
-                        is JSONArray -> {
-                            for (j in 0 until rawDvIds.length()) {
-                                val s = rawDvIds.opt(j)?.toString()?.trim().orEmpty()
-                                if (s.isNotBlank()) dvIdsList.add(s)
+                    fun parseDvField(rawField: Any?) {
+                        when (rawField) {
+                            is JSONArray -> {
+                                for (j in 0 until rawField.length()) {
+                                    val s = rawField.opt(j)?.toString()?.trim().orEmpty()
+                                    if (s.isNotBlank() && !dvIdsList.contains(s)) dvIdsList.add(s)
+                                }
+                            }
+                            is String -> {
+                                rawField.split(",", ";", "|").map { it.trim().substringBefore(":") }
+                                    .filter { it.isNotBlank() }
+                                    .forEach { if (!dvIdsList.contains(it)) dvIdsList.add(it) }
                             }
                         }
-                        is String -> {
-                            rawDvIds.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { dvIdsList.add(it) }
-                        }
+                    }
+                    parseDvField(o.opt("dvIds"))
+                    if (dvIdsList.isEmpty()) {
+                        parseDvField(o.opt("dvTrongGoi"))
                     }
                     val dkId = o.opt("dkId")?.toString()?.trim().orEmpty().let { if (it == "-1" || it == "0") "" else it }
-                    val tgbd = o.optString("tgbd", nowTimeStr())
-                    val tgkt = o.optString("tgkt", "")
+                    val rawTgbd = o.opt("tgbd")
+                    val rawTgkt = o.opt("tgkt")
+                    val tgbd = chuanHoaGioBackup(rawTgbd, nowTimeStr())
+                    val tgkt = chuanHoaGioBackup(rawTgkt, "")
                     val thu = o.optLong("thu", 0L)
-                    val daXacNhan = o.optBoolean("daXacNhan", false)
-                    val ngay = o.optString("ngay", todayDateStr())
+                    val daXacNhan = when {
+                        o.has("daXacNhan") -> o.optBoolean("daXacNhan", false)
+                        o.has("xn") -> o.optBoolean("xn", false)
+                        else -> parseEpochMillis(rawTgkt) != null && tgkt.isNotBlank()
+                    }
+                    val ngay = chuanHoaNgayBackup(o.opt("ngay"), fallbackEpochRaw = rawTgbd ?: rawTgkt)
                     val dvNgoai = o.optString("dvNgoai", "").trim()
                     val hoaHongChot = if (o.has("hoaHongChot") && !o.isNull("hoaHongChot")) o.optLong("hoaHongChot") else null
                     val phieuChiHoaHongId = o.optString("phieuChiHoaHongId", "").trim()
@@ -1839,7 +1962,7 @@ class SpaStore(context: Context) {
                 }
             }
 
-            // 7. Đọc Sổ quỹ Thu Chi (tcs)
+            // 7. Đọc Sổ quỹ Thu Chi (tcs) — Chuẩn hóa ngày epoch ms -> yyyy-MM-dd
             root.optJSONArray("tcs")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
@@ -1848,7 +1971,7 @@ class SpaStore(context: Context) {
                     val loai = if (loaiStr.contains("CHI")) LoaiTC.CHI else LoaiTC.THU
                     val tien = o.optLong("tien", 0L)
                     val lyDo = o.optString("lyDo", "").trim()
-                    val ngay = o.optString("ngay", todayDateStr())
+                    val ngay = chuanHoaNgayBackup(o.opt("ngay"))
                     val tcItem = TC(id = id, loai = loai, tien = tien, lyDo = lyDo, ngay = ngay)
                     val existingIdx = tcs.indexOfFirst { it.id == id }
                     if (existingIdx >= 0) tcs[existingIdx] = tcItem else tcs.add(tcItem)
@@ -2726,7 +2849,7 @@ class SpaStore(context: Context) {
         }
 
         // 2. ĐỒNG BỘ PHIẾU CHI HOA HỒNG KTV (-70.000đ...)
-        val hoaHong = tinhHoaHongVe(ve)
+        var hoaHong = tinhHoaHongVe(ve)
         val lyDoChiChuan = taoLyDoPhieuChiHoaHong(ve)
         val existingChiIdx = if (ve.phieuChiHoaHongId.isNotBlank()) {
             tcs.indexOfFirst { it.id == ve.phieuChiHoaHongId }
@@ -2741,6 +2864,13 @@ class SpaStore(context: Context) {
                     (tc.lyDo.contains("Hoa hồng", ignoreCase = true) || tc.lyDo.contains("Chiết khấu", ignoreCase = true)) &&
                     luots.none { l -> l.id != ve.id && l.phieuChiHoaHongId == tc.id }
             }
+        }
+
+        if (hoaHong == 0L && existingChiIdx >= 0 && tcs[existingChiIdx].tien > 0L && ve.hoaHongChot == null && ve.dvIds.isNotEmpty() && ve.dvIds.none { id -> dvs.any { it.id == id } }) {
+            // Giữ lại phiếu chi hoa hồng lịch sử nếu vé cũ tham chiếu dịch vụ đã xóa khỏi menu hiện tại
+            val legacyChi = tcs[existingChiIdx]
+            hoaHong = legacyChi.tien
+            ve = ve.copy(phieuChiHoaHongId = legacyChi.id, hoaHongChot = legacyChi.tien)
         }
 
         if (hoaHong > 0L) {

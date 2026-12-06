@@ -4865,22 +4865,27 @@ private fun SoQuyCompactCard(
                 },
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(
-                    text = tc.ngay,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 Text(
                     text = (if (isThu) "+" else "-") + formatVnd(tc.tien),
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.sp,
-                    color = if (isThu) SpaSageGreen else SpaDanger
+                    color = if (isThu) SpaSageGreen else SpaDanger,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tc.ngay,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
