@@ -17,6 +17,7 @@
 - File `public/tenants.json` trong Git phải luôn giữ sạch (`[]`), tuyệt đối không commit mọi cơ sở thử nghiệm hoặc dữ liệu rác lên Git.
 - Không tự động seed lại `DEFAULT_TENANTS` trong `server.js` hay `public/index.html` khi danh sách cơ sở trống `[]`.
 - Không tự ý chỉnh sửa `public/ai-config.json` hay API key Gemini khi người dùng chưa yêu cầu rõ ràng.
+- File `.gitignore` phải luôn chặn `.env*`, `*system_snapshot*.json`, `*service-account*.json`, `.tenant_backups/`, keystore (`*.jks`, `*.keystore`) và log tạm; nếu lỡ commit khóa bí mật nào vào lịch sử Git trước đó, bắt buộc thu hồi/đổi khóa mới và chỉ dán qua Dev Portal.
 
 ## 3. Quy Tắc Bảo Mật Backend, Web & Android
 - **Không lộ `tempPin` và khóa bí mật:** `GET /api/tenants` công khai phải ẩn `tempPin`; chặn truy cập tĩnh (`403`) tới `/tenants.json`, `/portal-config.json`, `/ai-config.json`.

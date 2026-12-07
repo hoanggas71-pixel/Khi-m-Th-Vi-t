@@ -21,4 +21,20 @@ debug.keystore
 ai-config.json
 !public/ai-config.json
 
+# Bảo vệ khóa bí mật, snapshot hệ thống & file tạm (tránh lộ lên GitHub)
+.env.*
+*service-account*.json
+*firebase-adminsdk*.json
+*system_snapshot*.json
+backup_*.json
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.log
+*.tmp
+test_*_sandbox*
+node_modules/
+
 

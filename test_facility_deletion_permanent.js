@@ -438,6 +438,18 @@ async function runTests() {
     assert.strictEqual(realAiConfig.apiKey, '', 'public/ai-config.json must keep apiKey empty');
     console.log('✓ Test 10: public/tenants.json chuẩn sạch [] & public/ai-config.json không chứa API key thật');
 
+    // 10b. .gitignore & secret-leak hygiene verification
+    const gitignoreContent = fs.readFileSync(path.join(__dirname, '.gitignore'), 'utf8');
+    ['.env', '.env.*', '*system_snapshot*.json', '*service-account*.json', '.tenant_backups/', '*.jks'].forEach((rule) => {
+      assert.ok(gitignoreContent.includes(rule), `.gitignore must include rule: ${rule}`);
+    });
+    const publicJsonCombined = fs.readFileSync(path.join(__dirname, 'public', 'tenants.json'), 'utf8')
+      + fs.readFileSync(path.join(__dirname, 'public', 'ai-config.json'), 'utf8');
+    assert.ok(!/BEGIN PRIVATE KEY/.test(publicJsonCombined), 'Public JSON must not contain private key');
+    assert.ok(!/AIzaSy[0-9A-Za-z_-]{20,}/.test(publicJsonCombined), 'Public JSON must not contain Gemini AIzaSy key');
+    assert.ok(!/AQ\.Ab8[0-9A-Za-z_-]{15,}/.test(publicJsonCombined), 'Public JSON must not contain Gemini AQ key');
+    console.log('✓ Test 10b: .gitignore chặn đủ file nhạy cảm & không lộ khóa bí mật trong file công khai');
+
     console.log('\n>>> TẤT CẢ 10 NHÓM KIỂM THỬ BACKEND & BẢO MẬT ĐỀU ĐẠT 100%! <<<');
   } finally {
     try { proc.kill(); } catch (_) {}
