@@ -1,10 +1,17 @@
 package com.example
 
+import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.speech.RecognizerIntent
+import androidx.core.content.ContextCompat
 import com.example.vietqr.VietQrHelper
 import com.example.vietqr.ThongTinNganHang
 import com.example.vietqr.NganHangInfo
@@ -26,6 +33,10 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.FormatSize
 import java.util.Locale
 import java.util.UUID
 import androidx.activity.ComponentActivity
@@ -47,6 +58,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -156,7 +169,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -182,6 +197,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.LocalContrastThemeMode
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.SpaChampagne
 import com.example.ui.theme.SpaChampagneLight
@@ -207,6 +223,8 @@ import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -215,6 +233,103 @@ private const val DEBUG_TOKEN_EXTRA = "FIREBASE_APPCHECK_DEBUG_TOKEN"
 private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
+
+@Composable
+private fun isAccessibleContrastTheme(): Boolean =
+    LocalContrastThemeMode.current != ContrastThemeMode.DEFAULT
+
+@Composable
+private fun spaTitleColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onSurface else SpaRosewoodDark
+
+@Composable
+private fun spaAccentTextColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.primary else SpaRosewood
+
+@Composable
+private fun spaSuccessTextColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.tertiary else SpaSageGreen
+
+@Composable
+private fun spaSuccessDarkTextColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.tertiary else Color(0xFF1B5E20)
+
+@Composable
+private fun spaDangerTextColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.error else SpaDanger
+
+@Composable
+private fun spaWarningTextColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.secondary else Color(0xFFE65100)
+
+@Composable
+private fun spaInfoTextColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.primary else Color(0xFF0277BD)
+
+@Composable
+private fun spaCardBorder(width: androidx.compose.ui.unit.Dp = 1.dp): BorderStroke =
+    BorderStroke(
+        width,
+        if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.outline else Color(0xFFEADBCE)
+    )
+
+@Composable
+private fun spaDividerColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.outline.copy(alpha = 0.5f) else Color(0xFFF1EAE4)
+
+@Composable
+private fun spaPrimaryButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.primary else SpaRosewood,
+    contentColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onPrimary else Color.White
+)
+
+@Composable
+private fun spaDarkButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.primary else SpaRosewoodDark,
+    contentColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onPrimary else Color.White
+)
+
+@Composable
+private fun spaSuccessButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.tertiary else SpaSageGreen,
+    contentColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onTertiary else Color.White
+)
+
+@Composable
+private fun spaSecondaryButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.secondary else SpaChampagne,
+    contentColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onSecondary else Color.White
+)
+
+@Composable
+private fun spaDangerButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.error else SpaDanger,
+    contentColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onError else Color.White
+)
+
+@Composable
+private fun spaDangerSurfaceColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.errorContainer else Color(0xFFFFEBEE)
+
+@Composable
+private fun spaDangerOnSurfaceColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onErrorContainer else Color(0xFFC62828)
+
+@Composable
+private fun spaSuccessSurfaceColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.tertiaryContainer else Color(0xFFE8F5E9)
+
+@Composable
+private fun spaSuccessOnSurfaceColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF2E7D32)
+
+@Composable
+private fun spaWarningSurfaceColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.secondaryContainer else Color(0xFFFFF3E0)
+
+@Composable
+private fun spaWarningOnSurfaceColor(): Color =
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFFE65100)
 
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
@@ -265,7 +380,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val store = remember { SpaStore(context.applicationContext) }
-            MyApplicationTheme {
+            MyApplicationTheme(
+                fontScaleMode = store.fontScaleMode,
+                contrastThemeMode = store.contrastThemeMode
+            ) {
                 KhiemThiVietApp(store = store)
             }
         }
@@ -310,11 +428,11 @@ fun shareInstalledApkFile(context: Context) {
             putExtra(Intent.EXTRA_STREAM, apkUri)
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Bộ cài đặt ứng dụng Khiếm Thị Việt (KhiemThiViet-CaiDat.apk).\n" +
-                    "Hướng dẫn cho Nhân viên:\n" +
+                "Bộ cài đặt ứng dụng Khiếm Thị Việt — Quản lý Spa thông minh cho mọi người dùng (KhiemThiViet-CaiDat.apk).\n" +
+                    "Hướng dẫn cài đặt nhanh:\n" +
                     "1. Chạm vào file .apk để cài đặt.\n" +
-                    "2. Mở ứng dụng, bấm 'Kết nối Đám mây Google' 1 lần.\n" +
-                    "3. Đăng nhập bằng SĐT / Email và Mật khẩu do Admin cấp."
+                    "2. Mở ứng dụng, bấm 'Kết nối Đám mây Google' 1 lần (nếu dùng đồng bộ).\n" +
+                    "3. Đăng nhập bằng SĐT / Email và Mật khẩu do Quản lý cấp."
             )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -409,6 +527,214 @@ suspend fun signInWithGoogleInteractive(
 }
 
 @Composable
+fun VoiceInputIconButton(
+    enabled: Boolean = true,
+    contentDescription: String = "Nhập liệu bằng giọng nói tiếng Việt",
+    onResult: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spoken = matches?.firstOrNull()?.trim().orEmpty()
+            if (spoken.isNotBlank()) {
+                onResult(spoken)
+            }
+        }
+    }
+    IconButton(
+        onClick = {
+            if (!enabled) return@IconButton
+            try {
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "vi-VN")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Hãy nói nội dung cần nhập...")
+                }
+                launcher.launch(intent)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(
+                    context,
+                    "Thiết bị chưa cài đặt công cụ nhận diện giọng nói Google.",
+                    Toast.LENGTH_LONG
+                ).show()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "Không thể mở micro giọng nói: ${e.localizedMessage ?: "Thử lại"}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        },
+        enabled = enabled,
+        modifier = Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics { this.contentDescription = contentDescription }
+    ) {
+        Icon(
+            imageVector = Icons.Default.Mic,
+            contentDescription = null,
+            tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+fun AccessibilitySettingsCard(store: SpaStore) {
+    val context = LocalContext.current
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("card_accessibility_settings")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.FormatSize, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Trợ năng & Giao diện (Dành cho mọi người)",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Text(
+                text = "Tùy chỉnh cỡ chữ, độ tương phản và phản hồi rung/âm báo để mọi chủ cơ sở, lễ tân và KTV đều sử dụng thoải mái.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text("1. Cỡ chữ trong ứng dụng:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            FontScaleMode.entries.chunked(2).forEach { rowModes ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowModes.forEach { mode ->
+                        val selected = store.fontScaleMode == mode
+                        OutlinedButton(
+                            onClick = { store.setFontScaleMode(mode) },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                                contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .semantics {
+                                    contentDescription = "Cỡ chữ ${mode.label}${if (selected) ", đang chọn" else ""}"
+                                }
+                                .testTag("btn_font_scale_${mode.name}")
+                        ) {
+                            Text(
+                                text = mode.label,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Xem trước: Doanh thu hôm nay 2.160.000đ",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+
+            Text("2. Bảng màu tương phản:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ContrastThemeMode.entries.forEach { mode ->
+                    val selected = store.contrastThemeMode == mode
+                    OutlinedButton(
+                        onClick = { store.setContrastThemeMode(mode) },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .semantics {
+                                contentDescription = "Giao diện ${mode.label}${if (selected) ", đang chọn" else ""}"
+                            }
+                            .testTag("btn_contrast_${mode.name}")
+                    ) {
+                        Icon(Icons.Default.Contrast, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = mode.label,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (selected) {
+                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = "Rung & Âm báo khi lưu / chốt vé",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    Text(
+                        text = "Phát tiếng bíp ngắn + rung nhẹ xác nhận thao tác thành công",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = store.audioHapticFeedbackEnabled,
+                    onCheckedChange = { enabled ->
+                        store.setAudioHapticFeedbackEnabled(enabled)
+                        if (enabled) {
+                            FeedbackHelper.playSuccessConfirmFeedback(context, true)
+                        }
+                    },
+                    modifier = Modifier
+                        .semantics {
+                            contentDescription = "Bật hoặc tắt rung và âm báo khi lưu hoặc chốt vé"
+                        }
+                        .testTag("switch_audio_haptic_feedback")
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun KhiemThiVietApp(store: SpaStore) {
     val context = LocalContext.current
     val user = store.currentUser
@@ -434,16 +760,12 @@ fun KhiemThiVietApp(store: SpaStore) {
         val updateUrl = store.appUpdateDownloadUrl.ifBlank { "${SpaStore.PRIMARY_PORTAL_BASE_URL}/KhiemThiViet-CaiDat.apk" }
         val updateTitle = store.appUpdateTitle.ifBlank { "Đã có bản cập nhật mới!" }
         AlertDialog(
-            onDismissRequest = {
-                if (!store.appUpdateForce) {
-                    store.dismissAppUpdateNotice()
-                }
-            },
+            onDismissRequest = { store.dismissAppUpdateNotice() },
             title = {
                 Text(
                     "🚀 $updateTitle",
                     fontWeight = FontWeight.Bold,
-                    color = SpaRosewood
+                    color = spaAccentTextColor()
                 )
             },
             text = {
@@ -452,7 +774,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                         "Phiên bản mới: ${store.appUpdateVersion}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = SpaSageGreen
+                        color = spaSuccessTextColor()
                     )
                     if (store.appUpdateMessage.isNotBlank()) {
                         Text(
@@ -476,25 +798,26 @@ fun KhiemThiVietApp(store: SpaStore) {
                         }.onFailure {
                             Toast.makeText(context, "Vui lòng mở web $updateUrl để tải bản mới.", Toast.LENGTH_LONG).show()
                         }
-                        if (!store.appUpdateForce) {
-                            store.dismissAppUpdateNotice()
-                        }
+                        store.dismissAppUpdateNotice()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                    modifier = Modifier.semantics {
-                        contentDescription = "Lên website tải bản cập nhật ứng dụng mới nhất"
-                    }
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = "Lên website tải bản cập nhật ứng dụng mới nhất"
+                        }
                 ) {
-                    Text("📥 Lên Web Tải Ngay", fontWeight = FontWeight.Bold)
+                    Text("📥 Lên Web Tải Ngay", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             },
-            dismissButton = if (!store.appUpdateForce) {
-                {
-                    TextButton(onClick = { store.dismissAppUpdateNotice() }) {
-                        Text("Để sau")
-                    }
+            dismissButton = {
+                TextButton(
+                    onClick = { store.dismissAppUpdateNotice() },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text("Để sau")
                 }
-            } else null
+            }
         )
     }
 
@@ -522,15 +845,74 @@ fun KhiemThiVietApp(store: SpaStore) {
     val canSeeFinanceTab = user.hasPermission(QuyenHan.CAN_MANAGE_FINANCE)
     val canSeeRevenueTab = user.hasPermission(QuyenHan.CAN_VIEW_REVENUE)
 
-    // Nếu đang ở Tab 5 (Quyền hạn Admin) mà bị thu hồi quyền Admin thì tự quay về Tab 0
-    if (!isAdmin && selectedTab == 5) {
-        selectedTab = 0
+    var timerTickNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var appTimerTts by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(context) {
+        var ttsInstance: TextToSpeech? = null
+        runCatching {
+            ttsInstance = TextToSpeech(context.applicationContext) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    ttsInstance?.language = Locale("vi", "VN")
+                }
+            }
+            appTimerTts = ttsInstance
+        }
+        onDispose {
+            runCatching {
+                ttsInstance?.stop()
+                ttsInstance?.shutdown()
+            }
+        }
+    }
+
+    LaunchedEffect(user.id) {
+        TimerNotificationHelper.ensureChannel(context)
+        while (isActive) {
+            val now = System.currentTimeMillis()
+            timerTickNowMs = now
+            val alerts = store.kiemTraCanhBaoHenGio(now)
+            alerts.forEach { alert ->
+                when (alert.type) {
+                    TimerAlertType.WARNING_5_MIN -> {
+                        val msg = "Vé của khách ${alert.khTen} còn 5 phút nữa hết giờ"
+                        FeedbackHelper.playWarningDoubleFeedback(context, store.audioHapticFeedbackEnabled)
+                        TimerNotificationHelper.showTimerNotification(
+                            context,
+                            alert.luotId,
+                            "⏱ Sắp hết giờ phục vụ",
+                            msg
+                        )
+                        runCatching { appTimerTts?.speak(msg, TextToSpeech.QUEUE_ADD, null, "timer_warn_${alert.luotId}") }
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }
+                    TimerAlertType.EXPIRED -> {
+                        val msg = "Vé của khách ${alert.khTen} đã hết giờ phục vụ"
+                        FeedbackHelper.playExpiredAlertFeedback(context, store.audioHapticFeedbackEnabled)
+                        TimerNotificationHelper.showTimerNotification(
+                            context,
+                            alert.luotId,
+                            "⏰ Đã hết giờ phục vụ",
+                            msg
+                        )
+                        runCatching { appTimerTts?.speak(msg, TextToSpeech.QUEUE_ADD, null, "timer_exp_${alert.luotId}") }
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            delay(1000L)
+        }
     }
 
     // Tự động đóng cửa sổ AI gehihi nếu tài khoản hiện tại không có quyền Admin
     LaunchedEffect(user.id, isAdmin) {
         if (!isAdmin && showAiBotDialog) {
             showAiBotDialog = false
+        }
+    }
+
+    LaunchedEffect(showAiBotDialog, showAiKeyConfigDialog) {
+        if (showAiBotDialog || showAiKeyConfigDialog) {
+            store.dongBoGeminiApiKeyTuServer()
         }
     }
 
@@ -574,8 +956,12 @@ fun KhiemThiVietApp(store: SpaStore) {
                             BadgedBox(
                                 badge = {
                                     Badge(
-                                        containerColor = if (soVeChoChot > 0) SpaDanger else SpaSageGreen,
-                                        contentColor = Color.White
+                                        containerColor = if (soVeChoChot > 0) spaDangerTextColor() else spaSuccessTextColor(),
+                                        contentColor = if (isAccessibleContrastTheme()) {
+                                            if (soVeChoChot > 0) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onTertiary
+                                        } else {
+                                            Color.White
+                                        }
                                     ) {
                                         Text("$tongVeCanChuY", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
@@ -587,7 +973,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                             Icon(Icons.Default.ConfirmationNumber, contentDescription = null, modifier = Modifier.size(20.dp))
                         }
                     },
-                    label = { Text("Vé", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
+                    label = { Text("Vé", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
                     modifier = Modifier
                         .semantics {
@@ -599,7 +985,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                    label = { Text("Khách", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
+                    label = { Text("Khách", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
                     modifier = Modifier
                         .semantics { contentDescription = "Tab 2: Khách hàng và Nhân viên" }
@@ -609,7 +995,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     icon = { Icon(Icons.Default.Spa, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                    label = { Text("Dịch vụ", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
+                    label = { Text("Dịch vụ", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
                     modifier = Modifier
                         .semantics { contentDescription = "Tab 3: Dịch vụ và Gói liệu trình" }
@@ -625,7 +1011,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                             modifier = Modifier.size(20.dp)
                         )
                     },
-                    label = { Text("Sổ quỹ", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
+                    label = { Text("Sổ quỹ", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
                     modifier = Modifier
                         .semantics { contentDescription = "Tab 4: Sổ quỹ Thu Chi" }
@@ -641,24 +1027,22 @@ fun KhiemThiVietApp(store: SpaStore) {
                             modifier = Modifier.size(20.dp)
                         )
                     },
-                    label = { Text("Báo cáo", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
+                    label = { Text("Báo cáo", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
                     modifier = Modifier
                         .semantics { contentDescription = "Tab 5: Báo cáo doanh thu và Bảng lương nhân viên" }
                         .testTag("tab_doanh_thu")
                 )
-                if (isAdmin) {
-                    NavigationBarItem(
-                        selected = selectedTab == 5,
-                        onClick = { selectedTab = 5 },
-                        icon = { Icon(Icons.Default.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                        label = { Text("Quyền hạn", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
-                        alwaysShowLabel = true,
-                        modifier = Modifier
-                            .semantics { contentDescription = "Tab 6 dành riêng cho Admin: Cấp quyền, Tạo tài khoản và Chỉnh sửa thông tin" }
-                            .testTag("tab_quyen_han_admin")
-                    )
-                }
+                NavigationBarItem(
+                    selected = selectedTab == 5,
+                    onClick = { selectedTab = 5 },
+                    icon = { Icon(Icons.Default.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    label = { Text("Quyền hạn", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
+                    alwaysShowLabel = true,
+                    modifier = Modifier
+                        .semantics { contentDescription = "Tab 6: Quyền hạn, Tài khoản và Cài đặt Trợ năng" }
+                        .testTag("tab_quyen_han_admin")
+                )
             }
         }
     ) { innerPadding ->
@@ -672,7 +1056,8 @@ fun KhiemThiVietApp(store: SpaStore) {
                 0 -> TabVanHanhVe(
                     store = store,
                     mucVeChon = ticketSubTab,
-                    onChangeMucVe = { ticketSubTab = it }
+                    onChangeMucVe = { ticketSubTab = it },
+                    timerTickNowMs = timerTickNowMs
                 )
                 1 -> TabNguoi(
                     store = store,
@@ -687,19 +1072,11 @@ fun KhiemThiVietApp(store: SpaStore) {
                     initialInspectNvId = inspectPayrollNvId,
                     onClearInspectNvId = { inspectPayrollNvId = null }
                 )
-                5 -> if (isAdmin) {
-                    TabQuyenHanAdmin(
-                        store = store,
-                        onOpenGehihi = { showAiBotDialog = true },
-                        onOpenAiKeyConfig = { showAiKeyConfigDialog = true }
-                    )
-                } else {
-                    TabVanHanhVe(
-                        store = store,
-                        mucVeChon = ticketSubTab,
-                        onChangeMucVe = { ticketSubTab = it }
-                    )
-                }
+                5 -> TabQuyenHanAdmin(
+                    store = store,
+                    onOpenGehihi = { showAiBotDialog = true },
+                    onOpenAiKeyConfig = { showAiKeyConfigDialog = true }
+                )
             }
         }
     }
@@ -929,7 +1306,8 @@ fun OneTimeLoginScreen(store: SpaStore) {
         // Thông báo ngắt phiên từ Web Portal / Máy chủ nếu có
         if (!store.facilityTerminationNotice.isNullOrBlank()) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
+                colors = CardDefaults.cardColors(containerColor = spaDangerSurfaceColor()),
+                border = if (isAccessibleContrastTheme()) BorderStroke(1.dp, MaterialTheme.colorScheme.error) else null,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -947,7 +1325,7 @@ fun OneTimeLoginScreen(store: SpaStore) {
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = store.facilityTerminationNotice ?: "",
-                        color = Color(0xFFC62828),
+                        color = spaDangerOnSurfaceColor(),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         lineHeight = 18.sp
@@ -959,6 +1337,7 @@ fun OneTimeLoginScreen(store: SpaStore) {
         Card(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = if (isAccessibleContrastTheme()) spaCardBorder() else null,
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -976,7 +1355,7 @@ fun OneTimeLoginScreen(store: SpaStore) {
                 ) {
                     Text(
                         text = "KHIẾM THỊ VIỆT",
-                        color = SpaRosewoodDark,
+                        color = spaTitleColor(),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 22.sp
                     )
@@ -1106,7 +1485,7 @@ fun OneTimeLoginScreen(store: SpaStore) {
                 if (errorMessage.isNotBlank()) {
                     Text(
                         text = errorMessage,
-                        color = SpaDanger,
+                        color = spaDangerTextColor(),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         modifier = Modifier.semantics {
@@ -1155,11 +1534,11 @@ fun OneTimeLoginScreen(store: SpaStore) {
                         }
                     },
                     enabled = !isLoggingIn && !cloudBusy,
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                    colors = spaPrimaryButtonColors(),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .semantics {
                             contentDescription = if (isLoggingIn) "Đang kiểm tra đăng nhập..." else "Đăng nhập và ghi nhớ tài khoản trên máy này"
                         }
@@ -1168,13 +1547,13 @@ fun OneTimeLoginScreen(store: SpaStore) {
                     if (isLoggingIn) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
-                            color = Color.White,
+                            color = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onPrimary else Color.White,
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Đang kiểm tra...", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("Đang kiểm tra...", fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
                     } else {
-                        Text("ĐĂNG NHẬP (GHI NHỚ 1 LẦN)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("ĐĂNG NHẬP (GHI NHỚ 1 LẦN)", fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
                     }
                 }
 
@@ -1193,15 +1572,15 @@ fun OneTimeLoginScreen(store: SpaStore) {
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .semantics {
                             contentDescription = "Mua hoặc gia hạn gói dịch vụ. Chạm đúp để mở Zalo liên hệ trực tiếp nhà phát triển tư vấn đăng ký."
                         }
                         .testTag("btn_login_zalo_consult")
                 ) {
-                    Icon(Icons.Default.Phone, contentDescription = null, tint = SpaRosewood, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Phone, contentDescription = null, tint = spaAccentTextColor(), modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("MUA / GIA HẠN GÓI DỊCH VỤ (ZALO)", fontWeight = FontWeight.Bold, color = SpaRosewood, fontSize = 13.sp)
+                    Text("MUA / GIA HẠN GÓI DỊCH VỤ (ZALO)", fontWeight = FontWeight.Bold, color = spaAccentTextColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -1217,6 +1596,7 @@ fun OneTimeLoginScreen(store: SpaStore) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpaHeaderBar(
     store: SpaStore,
@@ -1229,162 +1609,208 @@ fun SpaHeaderBar(
     val scope = rememberCoroutineScope()
     val isAdmin = currentUser.isAdmin()
     val roleSpeech = if (isAdmin) "tài khoản có mác Admin" else "tài khoản nhân viên"
+    val accessible = isAccessibleContrastTheme()
+    val isLargeFont = LocalDensity.current.fontScale >= 1.35f
+
+    val headerBg = if (accessible) MaterialTheme.colorScheme.surface else SpaRosewoodDark
+    val headerTitleColor = if (accessible) MaterialTheme.colorScheme.onSurface else Color.White
+    val headerSubConnected = if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFF3E7D8)
+    val headerSubDisconnected = if (accessible) MaterialTheme.colorScheme.secondary else SpaChampagne
+    val pillAccent = if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne
+    val pillTextColor = if (accessible) MaterialTheme.colorScheme.onSurface else Color.White
+    val aiPillBg = if (accessible) MaterialTheme.colorScheme.surfaceVariant else SpaChampagne.copy(alpha = 0.25f)
+    val aiPillBorder = if (accessible) MaterialTheme.colorScheme.outline else SpaChampagne.copy(alpha = 0.7f)
+    val secondaryPillBg = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.14f)
+    val secondaryPillBorder = if (accessible) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null
+
+    val headerTitleBlock: @Composable (Modifier) -> Unit = { titleMod ->
+        Column(
+            modifier = titleMod.semantics(mergeDescendants = true) {
+                contentDescription = "Khiếm Thị Việt. Đang đăng nhập: ${currentUser?.hoTen ?: "Chưa đăng nhập"}, $roleSpeech."
+            }
+        ) {
+            Text(
+                text = "KHIẾM THỊ VIỆT",
+                color = headerTitleColor,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp,
+                maxLines = if (isLargeFont) 2 else 1,
+                softWrap = isLargeFont,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (store.isCloudConnected) {
+                    "${currentUser?.hoTen ?: "Admin"} • ☁️ Đã đồng bộ Cloud"
+                } else {
+                    "${currentUser?.hoTen ?: "Admin"} • ☁️ Chạm để bật Cloud"
+                },
+                color = if (store.isCloudConnected) headerSubConnected else headerSubDisconnected,
+                fontSize = 11.sp,
+                fontWeight = if (store.isCloudConnected) FontWeight.Normal else FontWeight.SemiBold,
+                maxLines = 2,
+                softWrap = true,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .clickable(enabled = !store.isCloudConnected) {
+                        scope.launch {
+                            signInWithGoogleInteractive(
+                                activityContext = context,
+                                onSignedIn = {
+                                    store.startRealtimeCloudSync()
+                                    Toast.makeText(
+                                        context,
+                                        "Đã bật đồng bộ đám mây thời gian thực!",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                },
+                                onError = { msg ->
+                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
+                    }
+                    .testTag("btn_header_connect_cloud")
+            )
+        }
+    }
+
+    val headerActionPills: @Composable () -> Unit = {
+        if (isAdmin) {
+            Surface(
+                onClick = onOpenAiBot,
+                color = aiPillBg,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, aiPillBorder),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics {
+                        contentDescription = "Mở trợ lý AI gehihi cho Chủ Spa"
+                    }
+                    .testTag("btn_ai_assistant")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = pillAccent,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "gehihi",
+                        color = pillTextColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        softWrap = true
+                    )
+                }
+            }
+        }
+
+        if (isAdmin && onOpenAiKeyConfig != null) {
+            Surface(
+                onClick = onOpenAiKeyConfig,
+                color = secondaryPillBg,
+                shape = RoundedCornerShape(50),
+                border = secondaryPillBorder,
+                modifier = Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .semantics { contentDescription = "Cài đặt khóa Gemini API Key" }
+                    .testTag("btn_header_key_config")
+            ) {
+                Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Default.Key,
+                        contentDescription = null,
+                        tint = pillAccent,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+            }
+        }
+
+        Surface(
+            onClick = onOpenSwitchAccount,
+            color = secondaryPillBg,
+            shape = RoundedCornerShape(50),
+            border = secondaryPillBorder,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = "Đổi tài khoản hoặc đăng xuất" }
+                .testTag("btn_switch_account")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = null,
+                    tint = pillAccent,
+                    modifier = Modifier.size(15.dp)
+                )
+                Text(
+                    text = "Đăng xuất",
+                    color = pillTextColor,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    softWrap = true
+                )
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SpaRosewoodDark)
+            .background(headerBg)
     ) {
         Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        if (isLargeFont) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "Khiếm Thị Việt. Đang đăng nhập: ${currentUser?.hoTen ?: "Chưa đăng nhập"}, $roleSpeech."
-                    }
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "KHIẾM THỊ VIỆT",
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 16.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (store.isCloudConnected) {
-                        "${currentUser?.hoTen ?: "Admin"} • ☁️ Đã đồng bộ Cloud"
-                    } else {
-                        "${currentUser?.hoTen ?: "Admin"} • ☁️ Chạm để bật Cloud"
-                    },
-                    color = if (store.isCloudConnected) Color(0xFFF3E7D8) else SpaChampagne,
-                    fontSize = 11.sp,
-                    fontWeight = if (store.isCloudConnected) FontWeight.Normal else FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .clickable(enabled = !store.isCloudConnected) {
-                            scope.launch {
-                                signInWithGoogleInteractive(
-                                    activityContext = context,
-                                    onSignedIn = {
-                                        store.startRealtimeCloudSync()
-                                        Toast.makeText(
-                                            context,
-                                            "Đã bật đồng bộ đám mây thời gian thực!",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    },
-                                    onError = { msg ->
-                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                    }
-                                )
-                            }
-                        }
-                        .testTag("btn_header_connect_cloud")
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (isAdmin) {
-                    Surface(
-                        onClick = onOpenAiBot,
-                        color = SpaChampagne.copy(alpha = 0.25f),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.7f)),
-                        modifier = Modifier
-                            .semantics {
-                                contentDescription = "Mở trợ lý AI gehihi cho Chủ Spa"
-                            }
-                            .testTag("btn_ai_assistant")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.AutoAwesome,
-                                contentDescription = null,
-                                tint = SpaChampagne,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = "gehihi",
-                                color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                }
-
-                if (isAdmin && onOpenAiKeyConfig != null) {
-                    Surface(
-                        onClick = onOpenAiKeyConfig,
-                        color = Color.White.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier
-                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                            .semantics { contentDescription = "Cài đặt khóa Gemini API Key" }
-                            .testTag("btn_header_key_config")
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Key,
-                                contentDescription = null,
-                                tint = SpaChampagne,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    onClick = onOpenSwitchAccount,
-                    color = Color.White.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier
-                        .semantics { contentDescription = "Đổi tài khoản hoặc đăng xuất" }
-                        .testTag("btn_switch_account")
+                headerTitleBlock(Modifier.fillMaxWidth())
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = null,
-                            tint = SpaChampagne,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Text(
-                            text = "Đăng xuất",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                    headerActionPills()
                 }
             }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                headerTitleBlock(
+                    Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    headerActionPills()
+                }
+            }
+        }
+        if (accessible) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
         }
     }
 }
@@ -1406,6 +1832,7 @@ fun SpaDashboardCockpitBar(
 ) {
     val canViewRevenue = store.currentUser.isAdmin() || store.currentUser.hasPermission(QuyenHan.CAN_VIEW_REVENUE)
     val doanhThuHomNay = store.luots.filter { it.daHoanTat && it.ngay == todayDateStr() }.sumOf { it.thu }
+    val accessible = isAccessibleContrastTheme()
 
     Row(
         modifier = Modifier
@@ -1417,14 +1844,23 @@ fun SpaDashboardCockpitBar(
         Surface(
             onClick = { onSelectMucVe(0) },
             shape = RoundedCornerShape(12.dp),
-            color = if (mucVeChon == 0) SpaSageLight else MaterialTheme.colorScheme.surface,
+            color = if (mucVeChon == 0) {
+                if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
             border = BorderStroke(
                 width = if (mucVeChon == 0) 1.5.dp else 1.dp,
-                color = if (mucVeChon == 0) SpaSageGreen else Color(0xFFEADBCE)
+                color = if (mucVeChon == 0) {
+                    if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen
+                } else {
+                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFEADBCE)
+                }
             ),
             tonalElevation = if (mucVeChon == 0) 2.dp else 0.dp,
             modifier = Modifier
                 .weight(1f)
+                .heightIn(min = 48.dp)
                 .semantics {
                     contentDescription = "Mục đang phục vụ: $veDangLamCount khách đang làm. Chạm đúp để xem."
                 }
@@ -1437,14 +1873,19 @@ fun SpaDashboardCockpitBar(
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .background(SpaSageGreen, CircleShape)
+                            .background(spaSuccessTextColor(), CircleShape)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Đang làm",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (mucVeChon == 0) Color(0xFF283629) else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (mucVeChon == 0) {
+                            if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF283629)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        textAlign = TextAlign.Center
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
@@ -1452,7 +1893,11 @@ fun SpaDashboardCockpitBar(
                     text = "$veDangLamCount",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (mucVeChon == 0) Color(0xFF1B5E20) else MaterialTheme.colorScheme.onSurface
+                    color = if (mucVeChon == 0) {
+                        if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF1B5E20)
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
                 )
             }
         }
@@ -1461,14 +1906,23 @@ fun SpaDashboardCockpitBar(
         Surface(
             onClick = { onSelectMucVe(1) },
             shape = RoundedCornerShape(12.dp),
-            color = if (mucVeChon == 1) SpaDangerLight else MaterialTheme.colorScheme.surface,
+            color = if (mucVeChon == 1) {
+                if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDangerLight
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
             border = BorderStroke(
                 width = if (mucVeChon == 1) 1.5.dp else 1.dp,
-                color = if (mucVeChon == 1) SpaDanger else Color(0xFFEADBCE)
+                color = if (mucVeChon == 1) {
+                    if (accessible) MaterialTheme.colorScheme.error else SpaDanger
+                } else {
+                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFEADBCE)
+                }
             ),
             tonalElevation = if (mucVeChon == 1) 2.dp else 0.dp,
             modifier = Modifier
                 .weight(1f)
+                .heightIn(min = 48.dp)
                 .semantics {
                     contentDescription = "Mục chờ chốt tiền: $veChoChotCount vé chờ thanh toán. Chạm đúp để xem."
                 }
@@ -1481,14 +1935,19 @@ fun SpaDashboardCockpitBar(
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .background(SpaDanger, CircleShape)
+                            .background(spaDangerTextColor(), CircleShape)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Chờ chốt",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (mucVeChon == 1) Color(0xFF5C1F1F) else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (mucVeChon == 1) {
+                            if (accessible) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF5C1F1F)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        textAlign = TextAlign.Center
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
@@ -1496,7 +1955,11 @@ fun SpaDashboardCockpitBar(
                     text = "$veChoChotCount",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (mucVeChon == 1) SpaDanger else MaterialTheme.colorScheme.onSurface
+                    color = if (mucVeChon == 1) {
+                        if (accessible) MaterialTheme.colorScheme.onErrorContainer else SpaDanger
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
                 )
             }
         }
@@ -1505,14 +1968,23 @@ fun SpaDashboardCockpitBar(
         Surface(
             onClick = { onSelectMucVe(2) },
             shape = RoundedCornerShape(12.dp),
-            color = if (mucVeChon == 2) SpaChampagneLight else MaterialTheme.colorScheme.surface,
+            color = if (mucVeChon == 2) {
+                if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaChampagneLight
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
             border = BorderStroke(
                 width = if (mucVeChon == 2) 1.5.dp else 1.dp,
-                color = if (mucVeChon == 2) SpaChampagne else Color(0xFFEADBCE)
+                color = if (mucVeChon == 2) {
+                    if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne
+                } else {
+                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFEADBCE)
+                }
             ),
             tonalElevation = if (mucVeChon == 2) 2.dp else 0.dp,
             modifier = Modifier
                 .weight(1.2f)
+                .heightIn(min = 48.dp)
                 .semantics {
                     contentDescription = if (canViewRevenue) {
                         "Doanh thu hôm nay: ${formatVndSpeakable(doanhThuHomNay)}, đã chốt $veDaChotCount vé. Chạm đúp để xem."
@@ -1529,7 +2001,7 @@ fun SpaDashboardCockpitBar(
                     Icon(
                         imageVector = if (canViewRevenue) Icons.Default.AccountBalanceWallet else Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = SpaRosewood,
+                        tint = spaAccentTextColor(),
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -1537,7 +2009,12 @@ fun SpaDashboardCockpitBar(
                         text = if (canViewRevenue) "Doanh thu" else "Đã chốt",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (mucVeChon == 2) SpaRosewoodDark else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (mucVeChon == 2) {
+                            if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        textAlign = TextAlign.Center
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
@@ -1545,8 +2022,10 @@ fun SpaDashboardCockpitBar(
                     text = if (canViewRevenue) formatVnd(doanhThuHomNay) else "$veDaChotCount vé",
                     fontSize = if (canViewRevenue) 13.5.sp else 18.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = SpaRosewoodDark,
-                    maxLines = 1,
+                    color = if (mucVeChon == 2 && accessible) MaterialTheme.colorScheme.onPrimaryContainer else spaTitleColor(),
+                    maxLines = 2,
+                    softWrap = true,
+                    textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -1558,22 +2037,40 @@ fun SpaDashboardCockpitBar(
 fun TabVanHanhVe(
     store: SpaStore,
     mucVeChon: Int,
-    onChangeMucVe: (Int) -> Unit
+    onChangeMucVe: (Int) -> Unit,
+    timerTickNowMs: Long = System.currentTimeMillis()
 ) {
     val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
     var showMoVeDialog by remember { mutableStateOf(false) }
     var veCanHoanThanh by remember { mutableStateOf<Luot?>(null) }
     var veCanSuaChiTiet by remember { mutableStateOf<Luot?>(null) }
     var veCanChotXacNhan by remember { mutableStateOf<Luot?>(null) }
+    var veCanXoaConfirm by remember { mutableStateOf<Luot?>(null) }
+    var veCanHuyHenGioConfirm by remember { mutableStateOf<Luot?>(null) }
+    var ticketSearchQuery by rememberSaveable { mutableStateOf("") }
 
     val veDangLam = store.luots.filter { it.dangLam }
     val veChoChot = store.luots.filter { it.choChot }
     val veDaChotHomNay = store.luots.filter { it.daHoanTat && it.ngay == todayDateStr() }
 
-    val danhSachHienThi = when (mucVeChon) {
+    val danhSachCoBan = when (mucVeChon) {
         0 -> veDangLam
         1 -> veChoChot
         else -> veDaChotHomNay
+    }
+    val danhSachHienThi = if (ticketSearchQuery.isBlank()) {
+        danhSachCoBan
+    } else {
+        val qNorm = normalizeVietnameseText(ticketSearchQuery.trim())
+        danhSachCoBan.filter { ve ->
+            val khName = store.khs.firstOrNull { it.id == ve.khId }?.ten ?: ve.khTen
+            val nvName = store.nvs.firstOrNull { it.id == ve.nvId }?.ten.orEmpty()
+            val dvName = store.tenDichVuCuaVe(ve)
+            normalizeVietnameseText("$khName ${ve.khSdt} $nvName $dvName").contains(qNorm)
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -1585,11 +2082,11 @@ fun TabVanHanhVe(
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Button(
                     onClick = { showMoVeDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                    colors = spaPrimaryButtonColors(),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .semantics {
                             contentDescription = "Mở vé mới. Chạm đúp để chọn khách hàng, kỹ thuật viên và dịch vụ."
                         }
@@ -1597,7 +2094,7 @@ fun TabVanHanhVe(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("MỞ VÉ PHỤC VỤ MỚI", fontWeight = FontWeight.Bold, fontSize = 15.5.sp)
+                    Text("MỞ VÉ PHỤC VỤ MỚI", fontWeight = FontWeight.Bold, fontSize = 15.5.sp, textAlign = TextAlign.Center)
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1622,7 +2119,7 @@ fun TabVanHanhVe(
                     TabRow(
                         selectedTabIndex = mucVeChon,
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = SpaRosewoodDark,
+                        contentColor = spaTitleColor(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Tab(
@@ -1677,6 +2174,32 @@ fun TabVanHanhVe(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                OutlinedTextField(
+                    value = ticketSearchQuery,
+                    onValueChange = { ticketSearchQuery = it },
+                    label = { Text("Tìm vé theo tên khách, SĐT, KTV hoặc dịch vụ") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (ticketSearchQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { ticketSearchQuery = "" },
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                ) {
+                                    Icon(Icons.Default.Clear, contentDescription = "Xóa từ khóa tìm vé")
+                                }
+                            }
+                            VoiceInputIconButton(
+                                contentDescription = "Nói tên khách hoặc KTV để tìm vé",
+                                onResult = { spoken -> ticketSearchQuery = spoken }
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             if (danhSachHienThi.isEmpty()) {
                 item {
                     val emptyMsg = when (mucVeChon) {
@@ -1691,17 +2214,13 @@ fun TabVanHanhVe(
                     VeCardItemMinimal(
                         ve = ve,
                         store = store,
+                        timerTickNowMs = timerTickNowMs,
                         onHoanThanh = { veCanHoanThanh = ve },
                         onXacNhanChot = { veCanChotXacNhan = ve },
                         onSuaGio = { veCanSuaChiTiet = ve },
-                        onXoaVe = {
-                            val deleted = store.xoaVe(ve.id)
-                            if (deleted) {
-                                Toast.makeText(context, "Đã xóa vé!", Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, "Vé đã hoàn thành, chỉ Admin mới có quyền xóa!", Toast.LENGTH_SHORT).show()
-                            }
-                        }
+                        onHuyHenGio = { veCanHuyHenGioConfirm = ve },
+                        onDieuChinhHenGio = { deltaPhut -> store.dieuChinhHenGioVe(ve.id, deltaPhut) },
+                        onXoaVe = { veCanXoaConfirm = ve }
                     )
                 }
             }
@@ -1709,9 +2228,78 @@ fun TabVanHanhVe(
         }
     }
 
+    veCanXoaConfirm?.let { targetVe ->
+        val khLabel = store.khs.firstOrNull { it.id == targetVe.khId }?.ten ?: targetVe.khTen.ifBlank { "Khách lẻ" }
+        AlertDialog(
+            onDismissRequest = { veCanXoaConfirm = null },
+            title = { Text("Xác nhận xóa vé", fontWeight = FontWeight.Bold, color = spaDangerTextColor()) },
+            text = { Text("Bạn chắc chắn muốn xóa vé của khách \"$khLabel\" (${store.tenDichVuCuaVe(targetVe)})? Hành động này không thể hoàn tác.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val deleted = store.xoaVe(targetVe.id)
+                        if (deleted) {
+                            FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                            Toast.makeText(context, "Đã xóa vé!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Vé đã hoàn thành, chỉ Admin mới có quyền xóa!", Toast.LENGTH_SHORT).show()
+                        }
+                        veCanXoaConfirm = null
+                    },
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Xác nhận xóa", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { veCanXoaConfirm = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Hủy") }
+            }
+        )
+    }
+
+    veCanHuyHenGioConfirm?.let { targetVe ->
+        val khLabel = store.khs.firstOrNull { it.id == targetVe.khId }?.ten ?: targetVe.khTen.ifBlank { "Khách lẻ" }
+        AlertDialog(
+            onDismissRequest = { veCanHuyHenGioConfirm = null },
+            title = { Text("Hủy đồng hồ phục vụ?", fontWeight = FontWeight.Bold) },
+            text = { Text("Tắt đếm ngược cho vé của khách \"$khLabel\"? Vé vẫn được giữ ở trạng thái Đang làm.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        store.huyHenGioVe(targetVe.id)
+                        veCanHuyHenGioConfirm = null
+                    },
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Xác nhận hủy giờ", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { veCanHuyHenGioConfirm = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Giữ lại") }
+            }
+        )
+    }
+
     if (showMoVeDialog) {
         MoVeMoiDialog(
             store = store,
+            onRequestTimerNotificationPermission = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) {
+                        runCatching {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                }
+            },
             onDismiss = {
                 onChangeMucVe(0)
                 showMoVeDialog = false
@@ -1748,9 +2336,12 @@ fun TabVanHanhVe(
 fun VeCardItemMinimal(
     ve: Luot,
     store: SpaStore,
+    timerTickNowMs: Long = System.currentTimeMillis(),
     onHoanThanh: () -> Unit,
     onXacNhanChot: () -> Unit,
     onSuaGio: () -> Unit,
+    onHuyHenGio: () -> Unit = {},
+    onDieuChinhHenGio: (Int) -> Unit = {},
     onXoaVe: () -> Unit
 ) {
     val kh = store.khs.firstOrNull { it.id == ve.khId }
@@ -1789,6 +2380,7 @@ fun VeCardItemMinimal(
     }
 
     val initialChar = tenKhHienThi.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "K"
+    val accessible = isAccessibleContrastTheme()
 
     val badgeBg: Color
     val badgeBorder: Color
@@ -1798,23 +2390,23 @@ fun VeCardItemMinimal(
 
     when {
         ve.dangLam -> {
-            badgeBg = SpaSageLight
-            badgeBorder = SpaSageGreen
-            badgeText = Color(0xFF283629)
+            badgeBg = if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight
+            badgeBorder = if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen
+            badgeText = if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF283629)
             badgeIcon = Icons.Default.PlayArrow
             badgeLabel = "Đang làm • ${ve.tgbd}"
         }
         ve.choChot -> {
-            badgeBg = SpaDangerLight
-            badgeBorder = SpaDanger
-            badgeText = Color(0xFF5C1F1F)
+            badgeBg = if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDangerLight
+            badgeBorder = if (accessible) MaterialTheme.colorScheme.error else SpaDanger
+            badgeText = if (accessible) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF5C1F1F)
             badgeIcon = Icons.Default.Schedule
             badgeLabel = "Chờ chốt • ${ve.tgkt}"
         }
         else -> {
-            badgeBg = SpaChampagneLight
-            badgeBorder = SpaChampagne
-            badgeText = SpaRosewoodDark
+            badgeBg = if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaChampagneLight
+            badgeBorder = if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne
+            badgeText = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
             badgeIcon = Icons.Default.CheckCircle
             badgeLabel = "Đã chốt"
         }
@@ -1823,7 +2415,7 @@ fun VeCardItemMinimal(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, Color(0xFFEADBCE)),
+        border = spaCardBorder(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -1852,15 +2444,15 @@ fun VeCardItemMinimal(
                         Surface(
                             modifier = Modifier.size(38.dp),
                             shape = CircleShape,
-                            color = SpaRosewood.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, SpaRosewood.copy(alpha = 0.25f))
+                            color = if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaRosewood.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.primary else SpaRosewood.copy(alpha = 0.25f))
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = initialChar,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 17.sp,
-                                    color = SpaRosewoodDark
+                                    color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
                                 )
                             }
                         }
@@ -1870,7 +2462,7 @@ fun VeCardItemMinimal(
                                 text = tenKhHienThi,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1878,7 +2470,7 @@ fun VeCardItemMinimal(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = null,
                                     modifier = Modifier.size(13.dp),
-                                    tint = SpaRosewood
+                                    tint = spaAccentTextColor()
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
@@ -1920,7 +2512,7 @@ fun VeCardItemMinimal(
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(color = Color(0xFFF1EAE4), thickness = 1.dp)
+                HorizontalDivider(color = spaDividerColor(), thickness = 1.dp)
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Hàng 2: Chi tiết dịch vụ + Hoa hồng + Giá tiền nổi bật
@@ -1938,7 +2530,7 @@ fun VeCardItemMinimal(
                         Icon(
                             imageVector = Icons.Default.Spa,
                             contentDescription = null,
-                            tint = SpaChampagne,
+                            tint = if (accessible) MaterialTheme.colorScheme.secondary else SpaChampagne,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1948,7 +2540,7 @@ fun VeCardItemMinimal(
                                 fontSize = 14.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -1961,20 +2553,129 @@ fun VeCardItemMinimal(
 
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (ve.dungGoi) SpaSageLight else SpaRosewood.copy(alpha = 0.08f)
+                        color = if (ve.dungGoi) {
+                            if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight
+                        } else {
+                            if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaRosewood.copy(alpha = 0.08f)
+                        },
+                        border = if (accessible) BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)) else null
                     ) {
                         Text(
                             text = if (ve.dungGoi) "0đ (LT)" else formatVnd(ve.thu),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
-                            color = if (ve.dungGoi) Color(0xFF283629) else SpaRosewoodDark,
+                            color = if (ve.dungGoi) {
+                                if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF283629)
+                            } else {
+                                if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
+                            },
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (ve.dangLam && !ve.henGioDaHuy && ve.henGioKetThucMs != null) {
+                val remainingMs = ve.henGioKetThucMs - timerTickNowMs
+                val totalSeconds = (remainingMs / 1000L).coerceAtLeast(0L)
+                val mins = totalSeconds / 60L
+                val secs = totalSeconds % 60L
+                val formattedCountdown = String.format(Locale.US, "%02d:%02d", mins, secs)
+                val isExpired = remainingMs <= 0L
+                val isWarning = remainingMs in 1L..300_000L
+                val timerBg = when {
+                    isExpired -> if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDangerLight
+                    isWarning -> if (accessible) MaterialTheme.colorScheme.secondaryContainer else Color(0xFFFFF3E0)
+                    else -> if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight
+                }
+                val timerBorder = when {
+                    isExpired -> if (accessible) MaterialTheme.colorScheme.error else SpaDanger
+                    isWarning -> if (accessible) MaterialTheme.colorScheme.secondary else Color(0xFFE65100)
+                    else -> if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen
+                }
+                val timerTextColor = when {
+                    isExpired -> if (accessible) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF8B0000)
+                    isWarning -> if (accessible) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFFBF360C)
+                    else -> if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF1B5E20)
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = timerBg,
+                    border = BorderStroke(1.dp, timerBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp)
+                        .testTag("ticket_timer_${ve.id}")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Timer,
+                                    contentDescription = null,
+                                    tint = timerTextColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isExpired) "⏰ Đã hết giờ phục vụ" else if (isWarning) "⏱ Sắp hết giờ: $formattedCountdown" else "⏱ Đồng hồ phục vụ: $formattedCountdown",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 13.sp,
+                                    color = timerTextColor
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { onDieuChinhHenGio(-5) },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .semantics { contentDescription = "Giảm 5 phút đồng hồ cho khách $tenKhHienThi" }
+                            ) {
+                                Text("-5p", fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
+                            }
+                            OutlinedButton(
+                                onClick = { onDieuChinhHenGio(5) },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .semantics { contentDescription = "Tăng thêm 5 phút đồng hồ cho khách $tenKhHienThi" }
+                            ) {
+                                Text("+5p", fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
+                            }
+                            OutlinedButton(
+                                onClick = onHuyHenGio,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier
+                                    .weight(1.4f)
+                                    .heightIn(min = 48.dp)
+                                    .semantics { contentDescription = "Hủy đồng hồ phục vụ cho khách $tenKhHienThi" }
+                            ) {
+                                Text("Hủy giờ", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = spaDangerTextColor(), textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1984,11 +2685,11 @@ fun VeCardItemMinimal(
                 if (ve.dangLam) {
                     Button(
                         onClick = onHoanThanh,
-                        colors = ButtonDefaults.buttonColors(containerColor = SpaChampagne),
+                        colors = spaSecondaryButtonColors(),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .semantics {
                                 contentDescription = "Hoàn thành vé của khách $tenKhHienThi. Chạm đúp để kết thúc giờ làm."
                             }
@@ -1996,16 +2697,16 @@ fun VeCardItemMinimal(
                     ) {
                         Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Hoàn thành vé", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Hoàn thành vé", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                     }
                 } else if (ve.choChot && canModifyCompleted) {
                     Button(
                         onClick = onXacNhanChot,
-                        colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen),
+                        colors = spaSuccessButtonColors(),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .semantics {
                                 contentDescription = "Chốt vé của khách $tenKhHienThi, thu ${formatVndSpeakable(ve.thu)} và trích hoa hồng ${formatVndSpeakable(hoaHong)} cho KTV ${nv?.ten ?: ""}."
                             }
@@ -2013,7 +2714,7 @@ fun VeCardItemMinimal(
                     ) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Chốt vé ngay", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Chốt vé ngay", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                     }
                 } else if (!ve.dangLam && !canModifyCompleted) {
                     Text(
@@ -2029,7 +2730,7 @@ fun VeCardItemMinimal(
                         onClick = onSuaGio,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .semantics {
                                 contentDescription = "Sửa vé của khách ${kh?.ten ?: ""}"
                             }
@@ -2037,7 +2738,7 @@ fun VeCardItemMinimal(
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Sửa vé", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Sửa vé", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     }
                 }
 
@@ -2050,7 +2751,7 @@ fun VeCardItemMinimal(
                                 contentDescription = "Xóa vé của khách ${kh?.ten ?: ""}"
                             }
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = SpaDanger)
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = spaDangerTextColor())
                     }
                 }
             }
@@ -2059,7 +2760,12 @@ fun VeCardItemMinimal(
 }
 
 @Composable
-fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
+fun MoVeMoiDialog(
+    store: SpaStore,
+    onRequestTimerNotificationPermission: () -> Unit = {},
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
     var isKhachLe by remember { mutableStateOf(store.khs.isEmpty()) }
     var selectedKhId by remember { mutableStateOf(store.khs.firstOrNull()?.id ?: "") }
     var tenKhachLeInput by remember { mutableStateOf("") }
@@ -2079,6 +2785,12 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
             store.dvs.firstOrNull()?.id?.let { add(it) }
         }
     }
+    val selectedDvQuantities = remember {
+        mutableStateMapOf<String, Double>().apply {
+            store.dvs.firstOrNull()?.id?.let { put(it, 1.0) }
+        }
+    }
+    var batHenGio by remember { mutableStateOf(true) }
     var dvNgoaiInput by remember { mutableStateOf("") }
     var tgbdInput by remember { mutableStateOf(nowTimeStr()) }
     val canEditTime = store.currentUser.hasPermission(QuyenHan.CAN_EDIT_TIME)
@@ -2122,12 +2834,20 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
     val previewThu = when (loaiVeMode) {
         1 -> 0L
         2 -> targetNewGoi?.gia ?: 0L
-        else -> selectedDvIds.sumOf { id -> store.dvs.firstOrNull { it.id == id }?.gia ?: 0L }
+        else -> store.tinhGiaTienDichVuVe(selectedDvIds.toList(), selectedDvQuantities.toMap())
     }
     val previewHoaHong = when (loaiVeMode) {
         1 -> selectedGoiDvIds.sumOf { id -> store.dvs.firstOrNull { it.id == id }?.chietKhauVnd ?: 0L }
         2 -> selectedNewGoiDvIds.sumOf { id -> store.dvs.firstOrNull { it.id == id }?.chietKhauVnd ?: 0L }
-        else -> selectedDvIds.sumOf { id -> store.dvs.firstOrNull { it.id == id }?.chietKhauVnd ?: 0L }
+        else -> store.effectiveServiceQuantities(selectedDvIds.toList(), selectedDvQuantities.toMap()).entries.sumOf { (id, qty) ->
+            val ck = store.dvs.firstOrNull { it.id == id }?.chietKhauVnd ?: 0L
+            kotlin.math.round(ck * qty).toLong()
+        }
+    }
+    val previewPhut = when (loaiVeMode) {
+        1 -> store.tinhThoiLuongPhut(selectedGoiDvIds.toList())
+        2 -> store.tinhThoiLuongPhut(selectedNewGoiDvIds.toList())
+        else -> store.tinhThoiLuongPhut(selectedDvIds.toList(), selectedDvQuantities.toMap())
     }
 
     AlertDialog(
@@ -2152,11 +2872,12 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                             sdtKhMoiInput = ""
                             showThemKhachNhanh = true
                         },
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = SpaRosewood)
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = spaAccentTextColor())
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("+ Khách mới", fontSize = 12.sp, color = SpaRosewood, fontWeight = FontWeight.Bold)
+                        Text("+ Khách mới", fontSize = 12.sp, color = spaAccentTextColor(), fontWeight = FontWeight.Bold)
                     }
                 }
                 Row(
@@ -2189,17 +2910,20 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                     }
                 }
                 if (isKhachLe) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = tenKhachLeInput,
                             onValueChange = { tenKhachLeInput = it },
                             label = { Text("Tên khách lẻ") },
                             placeholder = { Text("Khách lẻ...") },
+                            trailingIcon = {
+                                VoiceInputIconButton(
+                                    contentDescription = "Nói tên khách lẻ",
+                                    onResult = { spoken -> tenKhachLeInput = spoken }
+                                )
+                            },
                             singleLine = true,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
                             value = sdtKhachLeInput,
@@ -2208,7 +2932,7 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                             placeholder = { Text("09...") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             singleLine = true,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -2257,12 +2981,13 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
 
                 if (loaiVeMode == 0) {
                     Text(
-                        "Chọn Dịch vụ (Bấm + để chọn nhiều vé cùng dịch vụ):",
+                        "Chọn Dịch vụ (Hỗ trợ bước 0.5 lượt bằng -0.5 / +0.5):",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
                     store.dvs.forEach { dv ->
-                        val qty = selectedDvIds.count { it == dv.id }
+                        val qty = selectedDvQuantities[dv.id] ?: (if (selectedDvIds.contains(dv.id)) 1.0 else 0.0)
+                        val effectivePrice = dv.giaSauKhuyenMai()
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2274,46 +2999,69 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                                 modifier = Modifier
                                     .weight(1f)
                                     .clickable {
-                                        if (qty > 0) selectedDvIds.removeAll { it == dv.id }
-                                        else selectedDvIds.add(dv.id)
+                                        if (qty > 0.0) {
+                                            selectedDvIds.removeAll { it == dv.id }
+                                            selectedDvQuantities.remove(dv.id)
+                                        } else {
+                                            if (!selectedDvIds.contains(dv.id)) selectedDvIds.add(dv.id)
+                                            selectedDvQuantities[dv.id] = 1.0
+                                        }
                                     }
                             ) {
                                 Text(
-                                    text = if (qty > 0) "${qty}x ${dv.ten}" else dv.ten,
+                                    text = if (qty > 0.0) "${formatSoLuongDichVu(qty)}x ${dv.ten}" else dv.ten,
                                     fontSize = 14.sp,
-                                    fontWeight = if (qty > 0) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                    color = if (qty > 0) SpaRosewoodDark else MaterialTheme.colorScheme.onSurface
+                                    fontWeight = if (qty > 0.0) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = if (qty > 0.0) spaTitleColor() else MaterialTheme.colorScheme.onSurface
                                 )
+                                val priceText = if (dv.giamGiaVnd > 0L) {
+                                    "KM: ${formatVnd(effectivePrice)} (Gốc ${formatVnd(dv.gia)})"
+                                } else {
+                                    "Giá: ${formatVnd(dv.gia)}"
+                                }
                                 Text(
-                                    "Giá: ${formatVnd(dv.gia)} • Hoa hồng: ${formatVnd(dv.chietKhauVnd)}",
+                                    "$priceText • ${dv.phut}p • HH: ${formatVnd(dv.chietKhauVnd)}",
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (dv.giamGiaVnd > 0L) spaWarningTextColor() else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (qty > 0) {
+                                if (qty > 0.0) {
                                     TextButton(
                                         onClick = {
-                                            val idx = selectedDvIds.lastIndexOf(dv.id)
-                                            if (idx >= 0) selectedDvIds.removeAt(idx)
+                                            val next = ((qty - 0.5) * 2.0).let { kotlin.math.round(it) / 2.0 }
+                                            if (next < 0.5) {
+                                                selectedDvIds.removeAll { it == dv.id }
+                                                selectedDvQuantities.remove(dv.id)
+                                            } else {
+                                                selectedDvQuantities[dv.id] = next
+                                            }
                                         },
                                         contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(36.dp)
+                                        modifier = Modifier
+                                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                            .semantics { contentDescription = "Giảm nửa lượt ${dv.ten}" }
                                     ) {
-                                        Text("-1", color = SpaDanger, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                        Text("-0.5", color = spaDangerTextColor(), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                                     }
                                     Text(
-                                        text = "$qty",
+                                        text = formatSoLuongDichVu(qty),
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontSize = 14.sp,
                                         modifier = Modifier.padding(horizontal = 4.dp)
                                     )
                                 }
                                 IconButton(
-                                    onClick = { selectedDvIds.add(dv.id) },
-                                    modifier = Modifier.size(36.dp)
+                                    onClick = {
+                                        if (!selectedDvIds.contains(dv.id)) selectedDvIds.add(dv.id)
+                                        val next = if (qty <= 0.0) 1.0 else kotlin.math.round((qty + 0.5) * 2.0) / 2.0
+                                        selectedDvQuantities[dv.id] = next
+                                    },
+                                    modifier = Modifier
+                                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                        .semantics { contentDescription = "Tăng nửa lượt ${dv.ten}" }
                                 ) {
-                                    Icon(Icons.Default.Add, contentDescription = "Thêm ${dv.ten}", tint = SpaSageGreen)
+                                    Icon(Icons.Default.Add, contentDescription = null, tint = spaSuccessTextColor())
                                 }
                             }
                         }
@@ -2322,8 +3070,14 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                     OutlinedTextField(
                         value = dvNgoaiInput,
                         onValueChange = { dvNgoaiInput = it },
-                        label = { Text("Dịch vụ ngoài nhập tay (Không tính hoa hồng)") },
+                        label = { Text("Dịch vụ ngoài / Ghi chú (Không tính hoa hồng)") },
                         placeholder = { Text("Bỏ trống nếu dùng dịch vụ trong menu") },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói ghi chú hoặc dịch vụ ngoài",
+                                onResult = { spoken -> dvNgoaiInput = spoken }
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -2332,24 +3086,27 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(SpaDanger.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
+                                .background(
+                                    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.errorContainer else SpaDanger.copy(alpha = 0.08f),
+                                    RoundedCornerShape(8.dp)
+                                )
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 "Khách này chưa có gói liệu trình còn buổi.",
-                                color = SpaDanger,
+                                color = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onErrorContainer else SpaDanger,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
                             Button(
                                 onClick = { loaiVeMode = 2 },
-                                colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen),
-                                modifier = Modifier.fillMaxWidth().height(42.dp)
+                                colors = spaSuccessButtonColors(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Đăng ký Mua Gói Mới cho khách ngay", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Đăng ký Mua Gói Mới cho khách ngay", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
                             }
                         }
                     } else {
@@ -2370,7 +3127,7 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                                 "Dịch vụ làm trong buổi gói này (Kể cả 🎁 Tặng kèm vẫn tính hoa hồng cho KTV):",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = SpaRosewoodDark
+                                color = spaTitleColor()
                             )
                             store.dvs.filter { it.id in dvIdsInSelectedGoi || it.id == selectedGoi.dvTangKem }.forEach { dv ->
                                 val isBonus = dv.id == selectedGoi.dvTangKem
@@ -2401,12 +3158,12 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                         "Chọn Gói Liệu Trình khách muốn mua:",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = SpaRosewoodDark
+                        color = spaTitleColor()
                     )
                     if (store.gois.isEmpty()) {
                         Text(
                             "Chưa có gói liệu trình nào trong hệ thống.",
-                            color = SpaDanger,
+                            color = spaDangerTextColor(),
                             fontSize = 13.sp
                         )
                     } else {
@@ -2430,7 +3187,7 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
 
                         if (targetNewGoi != null) {
                             Surface(
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                color = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
                                 shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -2439,13 +3196,13 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                                         "Gói: ${targetNewGoi.ten} • ${targetNewGoi.soBuoi} buổi • Giá: ${formatVnd(targetNewGoi.gia)}",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = SpaRosewoodDark
+                                        color = spaTitleColor()
                                     )
                                     Text(
                                         "Dịch vụ làm ngay Buổi 1 (Hoa hồng KTV vẫn tính đầy đủ):",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        color = SpaSageGreen
+                                        color = spaSuccessTextColor()
                                     )
                                     store.dvs.filter { it.id in dvIdsInNewGoi || it.id == targetNewGoi.dvTangKem }.forEach { dv ->
                                         val isBonus = dv.id == targetNewGoi.dvTangKem
@@ -2489,14 +3246,36 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                             text = "Dự kiến Thu khách: $thuDesc",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = SpaRosewoodDark
+                            color = spaTitleColor()
                         )
                         Text(
                             text = "Hoa hồng KTV buổi này: ${formatVnd(previewHoaHong)}",
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
-                            color = SpaSageGreen
+                            color = spaSuccessTextColor()
                         )
+                        if (previewPhut > 0) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "⏱ Bật đồng hồ phục vụ ($previewPhut phút)",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Switch(
+                                    checked = batHenGio,
+                                    onCheckedChange = { batHenGio = it },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = "Bật hoặc tắt đồng hồ đếm ngược $previewPhut phút khi tạo vé"
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -2528,7 +3307,8 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                                 tgbd = tgbdInput,
                                 dvNgoai = dvNgoaiInput,
                                 khTen = khTenVal,
-                                khSdt = khSdtVal
+                                khSdt = khSdtVal,
+                                batHenGio = batHenGio
                             )
                         }
                         2 -> {
@@ -2542,7 +3322,8 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                                     tgbd = tgbdInput,
                                     dvNgoai = dvNgoaiInput,
                                     khTen = khTenVal,
-                                    khSdt = khSdtVal
+                                    khSdt = khSdtVal,
+                                    batHenGio = batHenGio
                                 )
                             } else null
                         }
@@ -2555,20 +3336,28 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                                 tgbd = tgbdInput,
                                 dvNgoai = dvNgoaiInput,
                                 khTen = khTenVal,
-                                khSdt = khSdtVal
+                                khSdt = khSdtVal,
+                                dvSoLuong = selectedDvQuantities.toMap(),
+                                batHenGio = batHenGio
                             )
                         }
                     }
-                    if (created != null) onDismiss()
+                    if (created != null) {
+                        if (created.henGioKetThucMs != null && !created.henGioDaHuy) {
+                            onRequestTimerNotificationPermission()
+                        }
+                        FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                        onDismiss()
+                    }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                modifier = Modifier.height(48.dp)
+                colors = spaPrimaryButtonColors(),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(if (loaiVeMode == 2) "Mua gói & Mở vé buổi 1" else "Tạo vé ngay", fontWeight = FontWeight.Bold)
+                Text(if (loaiVeMode == 2) "Mua gói & Mở vé buổi 1" else "Tạo vé ngay", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) { Text("Hủy") }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") }
         }
     )
 
@@ -2582,6 +3371,12 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                         value = tenKhMoiInput,
                         onValueChange = { tenKhMoiInput = it },
                         label = { Text("Họ tên khách") },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói họ tên khách mới",
+                                onResult = { spoken -> tenKhMoiInput = spoken }
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -2607,13 +3402,14 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
                             showThemKhachNhanh = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Lưu & Chọn", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showThemKhachNhanh = false }) { Text("Hủy") }
+                TextButton(onClick = { showThemKhachNhanh = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") }
             }
         )
     }
@@ -2621,6 +3417,7 @@ fun MoVeMoiDialog(store: SpaStore, onDismiss: () -> Unit) {
 
 @Composable
 fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val canEditTime = store.currentUser.hasPermission(QuyenHan.CAN_EDIT_TIME)
     var tgktInput by remember { mutableStateOf(nowTimeStr()) }
     var thucThuInput by remember { mutableStateOf(ve.thu.toString()) }
@@ -2638,7 +3435,12 @@ fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Hoàn thành vé & Thanh toán", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text("Dịch vụ: ${store.tenDichVuCuaVe(ve)}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text("Giờ bắt đầu: ${ve.tgbd}", fontSize = 14.sp)
                 if (canEditTime) {
@@ -2651,23 +3453,36 @@ fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                     )
                 }
                 if (!ve.dungGoi) {
-                    Text("Hình thức thanh toán:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = SpaRosewoodDark)
+                    val accessible = isAccessibleContrastTheme()
+                    Text("Hình thức thanh toán:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = spaTitleColor())
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val cashSelected = phuongThucThanhToan == "TIEN_MAT"
+                        val transferSelected = phuongThucThanhToan == "CHUYEN_KHOAN"
                         Button(
                             onClick = { phuongThucThanhToan = "TIEN_MAT" },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (phuongThucThanhToan == "TIEN_MAT") Color(0xFF2E7D32) else Color(0xFFE0E0E0)
+                                containerColor = if (cashSelected) {
+                                    if (accessible) MaterialTheme.colorScheme.tertiary else Color(0xFF2E7D32)
+                                } else {
+                                    if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFE0E0E0)
+                                },
+                                contentColor = if (cashSelected) {
+                                    if (accessible) MaterialTheme.colorScheme.onTertiary else Color.White
+                                } else {
+                                    if (accessible) MaterialTheme.colorScheme.onSurface else Color.DarkGray
+                                }
                             ),
+                            border = if (accessible && !cashSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Text(
                                 "💵 Tiền mặt",
                                 fontWeight = FontWeight.Bold,
-                                color = if (phuongThucThanhToan == "TIEN_MAT") Color.White else Color.DarkGray
+                                textAlign = TextAlign.Center
                             )
                         }
                         Button(
@@ -2676,15 +3491,25 @@ fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                                 showVietQrDialog = true
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (phuongThucThanhToan == "CHUYEN_KHOAN") Color(0xFF1565C0) else Color(0xFFE0E0E0)
+                                containerColor = if (transferSelected) {
+                                    if (accessible) MaterialTheme.colorScheme.primary else Color(0xFF1565C0)
+                                } else {
+                                    if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFE0E0E0)
+                                },
+                                contentColor = if (transferSelected) {
+                                    if (accessible) MaterialTheme.colorScheme.onPrimary else Color.White
+                                } else {
+                                    if (accessible) MaterialTheme.colorScheme.onSurface else Color.DarkGray
+                                }
                             ),
+                            border = if (accessible && !transferSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Text(
                                 "💳 VietQR CK",
                                 fontWeight = FontWeight.Bold,
-                                color = if (phuongThucThanhToan == "CHUYEN_KHOAN") Color.White else Color.DarkGray
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -2715,27 +3540,28 @@ fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                                 "👉 Tiền thối lại khách: ${formatVnd(tienKhachDua - thucThu)}",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = Color(0xFF2E7D32)
+                                color = spaSuccessDarkTextColor()
                             )
                         }
                     } else {
                         OutlinedButton(
                             onClick = { showVietQrDialog = true },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(18.dp), tint = SpaRosewoodDark)
+                            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(18.dp), tint = spaTitleColor())
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 "📲 Mở lại mã VietQR Napas 247 (${formatVnd(thucThuInput.toLongOrNull() ?: ve.thu)})",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = SpaRosewoodDark
+                                color = spaTitleColor(),
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
                 } else {
-                    Text("Vé đi làm Gói (LT): Thu 0 đồng (Đã trả trước lúc đăng ký gói).", fontWeight = FontWeight.SemiBold, color = SpaRosewoodDark)
+                    Text("Vé đi làm Gói (LT): Thu 0 đồng (Đã trả trước lúc đăng ký gói).", fontWeight = FontWeight.SemiBold, color = spaTitleColor())
                 }
 
                 Surface(
@@ -2753,7 +3579,7 @@ fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                                 "Lưu thông tin khách vào mục Khách",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = SpaRosewoodDark,
+                                color = spaTitleColor(),
                                 modifier = Modifier.weight(1f)
                             )
                             Switch(
@@ -2793,7 +3619,7 @@ fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                 Text(
                     "Hoa hồng KTV (Sẽ sinh phiếu CHI khi bấm Xác nhận chốt): ${formatVnd(hoaHongDuKien)}",
                     fontSize = 13.sp,
-                    color = SpaSageGreen,
+                    color = spaSuccessTextColor(),
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -2809,16 +3635,17 @@ fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                         tenKhachMoi = if (luuKhachHang) tenKhInput else null,
                         sdtKhachMoi = if (luuKhachHang) sdtKhInput else null
                     )
+                    FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                modifier = Modifier.height(48.dp)
+                colors = spaPrimaryButtonColors(),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("Xác nhận hoàn thành")
+                Text("Xác nhận hoàn thành", textAlign = TextAlign.Center)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) { Text("Đóng") }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Đóng") }
         }
     )
 
@@ -2836,6 +3663,7 @@ fun HoanThanhVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                     tenKhachMoi = if (luuKhachHang) tenKhInput else null,
                     sdtKhachMoi = if (luuKhachHang) sdtKhInput else null
                 )
+                FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                 showVietQrDialog = false
                 onDismiss()
             },
@@ -2875,13 +3703,13 @@ fun XacNhanChotVeDialog(
                 Text(
                     "Thực thu: ${if (ve.dungGoi) "0đ (Trừ gói)" else formatVnd(ve.thu)} • Hoa hồng KTV: ${formatVnd(hoaHong)}",
                     fontWeight = FontWeight.SemiBold,
-                    color = SpaSageGreen,
+                    color = spaSuccessTextColor(),
                     fontSize = 13.sp
                 )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
-                Text("Thông tin khách hàng:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SpaRosewoodDark)
+                Text("Thông tin khách hàng:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = spaTitleColor())
 
                 OutlinedTextField(
                     value = tenKhInput,
@@ -2916,13 +3744,14 @@ fun XacNhanChotVeDialog(
                         tenKhachMoi = tenKhInput,
                         sdtKhachMoi = sdtKhInput
                     )
+                    FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                     Toast.makeText(context, "Đã lưu khách & chốt vé thành công!", Toast.LENGTH_SHORT).show()
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen),
-                modifier = Modifier.height(48.dp)
+                colors = spaSuccessButtonColors(),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("Lưu khách & Chốt vé", fontWeight = FontWeight.Bold)
+                Text("Lưu khách & Chốt vé", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         },
         dismissButton = {
@@ -2934,12 +3763,13 @@ fun XacNhanChotVeDialog(
                         tenKhachMoi = tenKhInput,
                         sdtKhachMoi = sdtKhInput
                     )
+                    FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                     Toast.makeText(context, "Đã chốt vé (không lưu khách)!", Toast.LENGTH_SHORT).show()
                     onDismiss()
                 },
-                modifier = Modifier.height(48.dp)
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("Không lưu (Chỉ chốt vé)")
+                Text("Không lưu (Chỉ chốt vé)", textAlign = TextAlign.Center)
             }
         }
     )
@@ -2963,7 +3793,7 @@ fun VietQrPaymentDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = SpaRosewoodDark)
+                Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = spaTitleColor())
                 Spacer(Modifier.width(8.dp))
                 Text("Quét Mã VietQR Chuyển Khoản", fontWeight = FontWeight.Bold)
             }
@@ -2988,15 +3818,20 @@ fun VietQrPaymentDialog(
                         modifier = Modifier.padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("SỐ TIỀN THANH TOÁN", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SpaRosewoodDark)
-                        Text(formatVnd(amount), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = SpaRosewoodDark)
-                        Text(speakableAmount, fontSize = 12.sp, color = Color.Gray)
+                        val amountColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
+                        Text("SỐ TIỀN THANH TOÁN", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = amountColor)
+                        Text(formatVnd(amount), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = amountColor)
+                        Text(
+                            speakableAmount,
+                            fontSize = 12.sp,
+                            color = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else Color.Gray
+                        )
                     }
                 }
 
                 if (bank.soTaiKhoan.isBlank()) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0)),
+                        colors = CardDefaults.cardColors(containerColor = spaWarningSurfaceColor()),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -3004,7 +3839,7 @@ fun VietQrPaymentDialog(
                             "⚠️ Chưa cấu hình số tài khoản ngân hàng của cơ sở. Chủ Spa vui lòng vào mục Quyền hạn Admin -> Cấu hình Ngân hàng để nhập STK nhận tiền.",
                             modifier = Modifier.padding(12.dp),
                             fontSize = 12.sp,
-                            color = Color(0xFFE65100)
+                            color = spaWarningOnSurfaceColor()
                         )
                     }
                 } else {
@@ -3014,15 +3849,16 @@ fun VietQrPaymentDialog(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        val labelColor = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onSurfaceVariant else Color.Gray
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Ngân hàng:", fontSize = 12.sp, color = Color.Gray)
+                                Text("Ngân hàng:", fontSize = 12.sp, color = labelColor)
                                 Text(VietQrHelper.timNganHangTheoCode(bank.bankCode).ten, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Số tài khoản:", fontSize = 12.sp, color = Color.Gray)
+                                Text("Số tài khoản:", fontSize = 12.sp, color = labelColor)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(bank.soTaiKhoan, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SpaRosewoodDark)
+                                    Text(bank.soTaiKhoan, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = spaTitleColor())
                                     Spacer(Modifier.width(4.dp))
                                     IconButton(
                                         onClick = {
@@ -3030,20 +3866,20 @@ fun VietQrPaymentDialog(
                                             clipboard.setPrimaryClip(ClipData.newPlainText("STK", bank.soTaiKhoan))
                                             Toast.makeText(context, "Đã sao chép STK", Toast.LENGTH_SHORT).show()
                                         },
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                     ) {
-                                        Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép số tài khoản", modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép số tài khoản", modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Chủ tài khoản:", fontSize = 12.sp, color = Color.Gray)
+                                Text("Chủ tài khoản:", fontSize = 12.sp, color = labelColor)
                                 Text(bank.tenChuTaiKhoan.ifBlank { "Chủ cơ sở" }, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Nội dung CK:", fontSize = 12.sp, color = Color.Gray)
+                                Text("Nội dung CK:", fontSize = 12.sp, color = labelColor)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(memo, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0277BD))
+                                    Text(memo, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = spaInfoTextColor())
                                     Spacer(Modifier.width(4.dp))
                                     IconButton(
                                         onClick = {
@@ -3051,9 +3887,9 @@ fun VietQrPaymentDialog(
                                             clipboard.setPrimaryClip(ClipData.newPlainText("NoiDung", memo))
                                             Toast.makeText(context, "Đã sao chép nội dung", Toast.LENGTH_SHORT).show()
                                         },
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                     ) {
-                                        Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép nội dung", modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép nội dung", modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -3071,11 +3907,11 @@ fun VietQrPaymentDialog(
                             }
                         },
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Mở ảnh mã QR / Đưa khách quét", fontSize = 13.sp)
+                        Text("Mở ảnh mã QR / Đưa khách quét", fontSize = 13.sp, textAlign = TextAlign.Center)
                     }
 
                     // Ghi chú nhắc nhở chụp màn hình giao dịch
@@ -3099,17 +3935,17 @@ fun VietQrPaymentDialog(
         confirmButton = {
             Button(
                 onClick = onPaymentDone,
-                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                colors = spaPrimaryButtonColors(),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.height(48.dp)
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Khách đã chuyển xong → Hoàn thành")
+                Text("Khách đã chuyển xong → Hoàn thành", textAlign = TextAlign.Center)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Đóng")
             }
         }
@@ -3118,16 +3954,38 @@ fun VietQrPaymentDialog(
 
 @Composable
 fun SuaGioVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val isAdmin = store.currentUser.isAdmin()
     var selectedKhId by remember { mutableStateOf(ve.khId) }
     var selectedNvId by remember { mutableStateOf(ve.nvId) }
-    val selectedDvIds = remember { mutableStateListOf<String>().apply { addAll(ve.dvIds) } }
+    val selectedDvIds = remember {
+        mutableStateListOf<String>().apply {
+            addAll(ve.dvIds.distinct())
+        }
+    }
+    val selectedDvQuantities = remember {
+        mutableStateMapOf<String, Double>().apply {
+            putAll(store.effectiveServiceQuantities(ve.dvIds, ve.dvSoLuong))
+        }
+    }
     var dvNgoaiInput by remember { mutableStateOf(ve.dvNgoai) }
     var tgbd by remember { mutableStateOf(ve.tgbd) }
     var tgkt by remember { mutableStateOf(ve.tgkt) }
     var ngayInput by remember { mutableStateOf(ve.ngay) }
     var thuInput by remember { mutableStateOf(ve.thu.toString()) }
     var hoaHongInput by remember { mutableStateOf(store.tinhHoaHongVe(ve).toString()) }
+
+    val recalcThuAndCommission = {
+        if (!ve.dungGoi) {
+            val newThu = store.tinhGiaTienDichVuVe(selectedDvIds.toList(), selectedDvQuantities.toMap())
+            thuInput = newThu.toString()
+        }
+        val newHh = store.effectiveServiceQuantities(selectedDvIds.toList(), selectedDvQuantities.toMap()).entries.sumOf { (id, qty) ->
+            val ck = store.dvs.firstOrNull { it.id == id }?.chietKhauVnd ?: 0L
+            kotlin.math.round(ck * qty).toLong()
+        }
+        hoaHongInput = newHh.toString()
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -3148,7 +4006,7 @@ fun SuaGioVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                     Text(
                         "Admin có thể sửa trực tiếp Khách, KTV, Dịch vụ, Giá vé và Hoa hồng riêng của vé này. Nếu vé đã chốt, Sổ quỹ và Bảng lương tự động cập nhật theo.",
                         fontSize = 12.sp,
-                        color = SpaSageGreen,
+                        color = spaSuccessTextColor(),
                         fontWeight = FontWeight.SemiBold
                     )
 
@@ -3180,39 +4038,74 @@ fun SuaGioVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                         }
                     }
 
-                    Text("Dịch vụ trong vé (Bấm +/- để đổi số lượng):", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Dịch vụ trong vé (Bấm -0.5 / +0.5 để đổi số lượng):", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     store.dvs.forEach { dv ->
-                        val qty = selectedDvIds.count { it == dv.id }
+                        val qty = selectedDvQuantities[dv.id] ?: (if (selectedDvIds.contains(dv.id)) 1.0 else 0.0)
+                        val effectivePrice = dv.giaSauKhuyenMai()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                text = "${if (qty > 0) "${qty}x " else ""}${dv.ten} (${formatVnd(dv.gia)} / CK ${formatVnd(dv.chietKhauVnd)})",
-                                fontSize = 12.sp,
-                                fontWeight = if (qty > 0) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        if (qty > 0.0) {
+                                            selectedDvIds.removeAll { it == dv.id }
+                                            selectedDvQuantities.remove(dv.id)
+                                        } else {
+                                            if (!selectedDvIds.contains(dv.id)) selectedDvIds.add(dv.id)
+                                            selectedDvQuantities[dv.id] = 1.0
+                                        }
+                                        recalcThuAndCommission()
+                                    }
+                            ) {
+                                Text(
+                                    text = "${if (qty > 0.0) "${formatSoLuongDichVu(qty)}x " else ""}${dv.ten}",
+                                    fontSize = 13.sp,
+                                    fontWeight = if (qty > 0.0) FontWeight.Bold else FontWeight.Normal
+                                )
+                                Text(
+                                    text = "${if (dv.giamGiaVnd > 0L) "KM ${formatVnd(effectivePrice)} (Gốc ${formatVnd(dv.gia)})" else formatVnd(dv.gia)} / CK ${formatVnd(dv.chietKhauVnd)}",
+                                    fontSize = 11.5.sp,
+                                    color = if (dv.giamGiaVnd > 0L) spaWarningTextColor() else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (qty > 0) {
+                                if (qty > 0.0) {
                                     TextButton(
                                         onClick = {
-                                            val idx = selectedDvIds.lastIndexOf(dv.id)
-                                            if (idx >= 0) selectedDvIds.removeAt(idx)
+                                            val next = kotlin.math.round((qty - 0.5) * 2.0) / 2.0
+                                            if (next < 0.5) {
+                                                selectedDvIds.removeAll { it == dv.id }
+                                                selectedDvQuantities.remove(dv.id)
+                                            } else {
+                                                selectedDvQuantities[dv.id] = next
+                                            }
+                                            recalcThuAndCommission()
                                         },
                                         contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier
+                                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                            .semantics { contentDescription = "Giảm nửa lượt ${dv.ten}" }
                                     ) {
-                                        Text("-1", color = SpaDanger, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                        Text("-0.5", color = spaDangerTextColor(), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                                     }
-                                    Text("$qty", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(formatSoLuongDichVu(qty), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 }
                                 IconButton(
-                                    onClick = { selectedDvIds.add(dv.id) },
-                                    modifier = Modifier.size(32.dp)
+                                    onClick = {
+                                        if (!selectedDvIds.contains(dv.id)) selectedDvIds.add(dv.id)
+                                        val next = if (qty <= 0.0) 1.0 else kotlin.math.round((qty + 0.5) * 2.0) / 2.0
+                                        selectedDvQuantities[dv.id] = next
+                                        recalcThuAndCommission()
+                                    },
+                                    modifier = Modifier
+                                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                        .semantics { contentDescription = "Tăng nửa lượt ${dv.ten}" }
                                 ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, tint = SpaSageGreen)
+                                    Icon(Icons.Default.Add, contentDescription = null, tint = spaSuccessTextColor())
                                 }
                             }
                         }
@@ -3292,7 +4185,8 @@ fun SuaGioVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                             tgktMoi = tgkt,
                             ngayMoi = ngayInput,
                             thuMoi = thuInput.toLongOrNull() ?: ve.thu,
-                            hoaHongMoi = hoaHongInput.toLongOrNull() ?: store.tinhHoaHongVe(ve)
+                            hoaHongMoi = hoaHongInput.toLongOrNull() ?: store.tinhHoaHongVe(ve),
+                            dvSoLuongMoi = selectedDvQuantities.toMap()
                         )
                     } else {
                         store.capNhatGioVaTienVe(
@@ -3302,16 +4196,17 @@ fun SuaGioVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
                             thuMoi = thuInput.toLongOrNull() ?: ve.thu
                         )
                     }
+                    FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                modifier = Modifier.height(48.dp)
+                colors = spaPrimaryButtonColors(),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text("Lưu thay đổi")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) { Text("Hủy") }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") }
         }
     )
 }
@@ -3321,6 +4216,7 @@ fun SuaGioVeDialog(ve: Luot, store: SpaStore, onDismiss: () -> Unit) {
 // Nhân viên mặc định chỉ quan sát được Khách hàng & Gói đã mua của khách.
 // Tạo/sửa nhân viên và cấp quyền nằm ở Tab Quyền hạn riêng của Admin!
 // =========================================================================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TabNguoi(
     store: SpaStore,
@@ -3339,12 +4235,27 @@ fun TabNguoi(
     var khXemTienDo by remember { mutableStateOf<KH?>(null) }
     var khDangKyGoi by remember { mutableStateOf<KH?>(null) }
     var khXemLichSu by remember { mutableStateOf<KH?>(null) }
+    var khCanXoaConfirm by remember { mutableStateOf<KH?>(null) }
+    var dkCanXoaConfirm by remember { mutableStateOf<DK?>(null) }
+    var peopleSearchQuery by rememberSaveable { mutableStateOf("") }
+
+    val filteredKhs = if (peopleSearchQuery.isBlank()) {
+        store.khs
+    } else {
+        store.khs.filter { tinhDiemTimKiemKhachHang(peopleSearchQuery, it.ten, it.sdt) >= 55 }
+    }
+    val filteredNvs = if (peopleSearchQuery.isBlank()) {
+        store.nvs
+    } else {
+        val qNorm = normalizeVietnameseText(peopleSearchQuery.trim())
+        store.nvs.filter { normalizeVietnameseText("${it.ten} ${it.sdt} ${it.gc}").contains(qNorm) }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(
             selectedTabIndex = activeSubTab,
             containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = SpaRosewood
+            contentColor = spaAccentTextColor()
         ) {
             tabs.forEachIndexed { idx, title ->
                 Tab(
@@ -3354,6 +4265,33 @@ fun TabNguoi(
                 )
             }
         }
+
+        OutlinedTextField(
+            value = peopleSearchQuery,
+            onValueChange = { peopleSearchQuery = it },
+            label = { Text(if (activeSubTab == 0) "Tìm khách hàng (tên hoặc SĐT)" else "Tìm KTV (tên hoặc SĐT)") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (peopleSearchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { peopleSearchQuery = "" },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
+                            Icon(Icons.Default.Clear, contentDescription = "Xóa tìm kiếm")
+                        }
+                    }
+                    VoiceInputIconButton(
+                        contentDescription = "Nói tên hoặc số điện thoại để tìm",
+                        onResult = { spoken -> peopleSearchQuery = spoken }
+                    )
+                }
+            },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        )
 
         when (activeSubTab) {
             0 -> {
@@ -3366,16 +4304,16 @@ fun TabNguoi(
                         item {
                             Button(
                                 onClick = { showThemKhDialog = true },
-                                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                colors = spaPrimaryButtonColors(),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .testTag("btn_add_customer")
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Thêm Khách hàng mới", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("Thêm Khách hàng mới", fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                             }
                         }
                     } else {
@@ -3387,15 +4325,16 @@ fun TabNguoi(
                         }
                     }
 
-                    items(store.khs, key = { it.id }) { kh ->
+                    items(filteredKhs, key = { it.id }) { kh ->
                         val soGoiDangCo = store.dks.count { it.khId == kh.id }
                         val initialChar = kh.ten.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "K"
                         val lichSuKh = store.layLichSuDichVuCuaKhach(kh.id, kh.sdt)
 
+                        val accessible = isAccessibleContrastTheme()
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, Color(0xFFEADBCE)),
+                            border = spaCardBorder(),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -3417,15 +4356,15 @@ fun TabNguoi(
                                         Surface(
                                             modifier = Modifier.size(40.dp),
                                             shape = CircleShape,
-                                            color = SpaChampagneLight,
-                                            border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.5f))
+                                            color = if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaChampagneLight,
+                                            border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne.copy(alpha = 0.5f))
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Text(
                                                     text = initialChar,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 18.sp,
-                                                    color = SpaRosewoodDark
+                                                    color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
                                                 )
                                             }
                                         }
@@ -3443,7 +4382,7 @@ fun TabNguoi(
                                                     Icons.Default.Phone,
                                                     contentDescription = null,
                                                     modifier = Modifier.size(13.dp),
-                                                    tint = SpaRosewood
+                                                    tint = spaAccentTextColor()
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
@@ -3458,28 +4397,28 @@ fun TabNguoi(
                                     if (soGoiDangCo > 0) {
                                         Surface(
                                             shape = RoundedCornerShape(20.dp),
-                                            color = SpaChampagneLight,
-                                            border = BorderStroke(1.dp, SpaChampagne)
+                                            color = if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaChampagneLight,
+                                            border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne)
                                         ) {
                                             Text(
                                                 text = "$soGoiDangCo gói",
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = SpaRosewoodDark,
+                                                color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                             )
                                         }
                                     } else if (lichSuKh.isNotEmpty()) {
                                         Surface(
                                             shape = RoundedCornerShape(20.dp),
-                                            color = SpaSageLight,
-                                            border = BorderStroke(1.dp, SpaSageGreen)
+                                            color = if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight,
+                                            border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen)
                                         ) {
                                             Text(
                                                 text = "${lichSuKh.size} lượt",
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF283629),
+                                                color = if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF283629),
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                             )
                                         }
@@ -3493,61 +4432,81 @@ fun TabNguoi(
                                                     .size(48.dp)
                                                     .semantics { contentDescription = "Sửa thông tin khách ${kh.ten}" }
                                             ) {
-                                                Icon(Icons.Default.Edit, contentDescription = null, tint = SpaRosewood)
+                                                Icon(Icons.Default.Edit, contentDescription = null, tint = spaAccentTextColor())
                                             }
                                             IconButton(
-                                                onClick = { store.xoaKhachHang(kh.id) },
+                                                onClick = { khCanXoaConfirm = kh },
                                                 modifier = Modifier
                                                     .size(48.dp)
                                                     .semantics { contentDescription = "Xóa khách ${kh.ten}" }
                                             ) {
-                                                Icon(Icons.Default.Delete, contentDescription = null, tint = SpaDanger)
+                                                Icon(Icons.Default.Delete, contentDescription = null, tint = spaDangerTextColor())
                                             }
                                         }
                                     }
                                 }
 
                                 Spacer(modifier = Modifier.height(10.dp))
-                                HorizontalDivider(color = Color(0xFFF1EAE4), thickness = 1.dp)
+                                HorizontalDivider(color = spaDividerColor(), thickness = 1.dp)
                                 Spacer(modifier = Modifier.height(10.dp))
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val isLargeFont = LocalDensity.current.fontScale >= 1.5f
+                                val btnHistory: @Composable (Modifier) -> Unit = { btnMod ->
                                     OutlinedButton(
                                         onClick = { khXemLichSu = kh },
                                         shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        modifier = btnMod
+                                            .heightIn(min = 48.dp)
                                             .semantics { contentDescription = "Xem lịch sử dịch vụ của khách ${kh.ten}" }
                                             .testTag("btn_history_${kh.id}")
                                     ) {
                                         Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Lịch sử DV", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("Lịch sử DV", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                                     }
-                                    if (canManageCustomers) {
-                                        OutlinedButton(
-                                            onClick = { khDangKyGoi = kh },
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(48.dp)
-                                                .semantics { contentDescription = "Mua gói cho khách ${kh.ten}" }
-                                        ) {
-                                            Text("+ Mua Gói", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                        }
+                                }
+                                val btnBuyPkg: @Composable (Modifier) -> Unit = { btnMod ->
+                                    OutlinedButton(
+                                        onClick = { khDangKyGoi = kh },
+                                        shape = RoundedCornerShape(12.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        modifier = btnMod
+                                            .heightIn(min = 48.dp)
+                                            .semantics { contentDescription = "Mua gói cho khách ${kh.ten}" }
+                                    ) {
+                                        Text("+ Mua Gói", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                                     }
+                                }
+                                val btnProgress: @Composable (Modifier) -> Unit = { btnMod ->
                                     Button(
                                         onClick = { khXemTienDo = kh },
-                                        colors = ButtonDefaults.buttonColors(containerColor = SpaChampagne),
+                                        colors = spaSecondaryButtonColors(),
                                         shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        modifier = btnMod
+                                            .heightIn(min = 48.dp)
                                             .semantics { contentDescription = "Xem tiến độ gói của khách ${kh.ten}" }
                                             .testTag("btn_progress_${kh.id}")
                                     ) {
-                                        Text("Tiến độ gói", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text("Tiến độ gói", fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                    }
+                                }
+                                if (isLargeFont) {
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        btnHistory(Modifier)
+                                        if (canManageCustomers) btnBuyPkg(Modifier)
+                                        btnProgress(Modifier)
+                                    }
+                                } else {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        btnHistory(Modifier.weight(1f))
+                                        if (canManageCustomers) btnBuyPkg(Modifier.weight(1f))
+                                        btnProgress(Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -3567,16 +4526,16 @@ fun TabNguoi(
                         item {
                             Button(
                                 onClick = onGoToAdminPermissionTab,
-                                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                colors = spaPrimaryButtonColors(),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .testTag("btn_goto_admin_account_tab")
                             ) {
                                 Icon(Icons.Default.AdminPanelSettings, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Mở Tab Quyền hạn (Tạo TK & Sửa KTV)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Mở Tab Quyền hạn (Tạo TK & Sửa KTV)", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                             }
                         }
                     } else {
@@ -3588,7 +4547,7 @@ fun TabNguoi(
                         }
                     }
 
-                    items(store.nvs, key = { it.id }) { nv ->
+                    items(filteredNvs, key = { it.id }) { nv ->
                         val linkedTk = store.taiKhoans.firstOrNull { it.nvId == nv.id }
                         val coMacAdmin = linkedTk.isAdmin()
                         val initialChar = nv.ten.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "T"
@@ -3597,10 +4556,11 @@ fun TabNguoi(
                         val veDangLamCuaNv = store.luots.firstOrNull { it.dangLam && it.nvId == nv.id }
                         val dangBan = veDangLamCuaNv != null
 
+                        val accessible = isAccessibleContrastTheme()
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, Color(0xFFEADBCE)),
+                            border = spaCardBorder(),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -3620,15 +4580,30 @@ fun TabNguoi(
                                     Surface(
                                         modifier = Modifier.size(42.dp),
                                         shape = CircleShape,
-                                        color = if (dangBan) SpaSageLight else Color(0xFFF1EAE4),
-                                        border = BorderStroke(1.dp, if (dangBan) SpaSageGreen else Color(0xFFD6C8BC))
+                                        color = if (dangBan) {
+                                            if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight
+                                        } else {
+                                            if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFF1EAE4)
+                                        },
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (dangBan) {
+                                                if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen
+                                            } else {
+                                                if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFD6C8BC)
+                                            }
+                                        )
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Text(
                                                 text = initialChar,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 18.sp,
-                                                color = if (dangBan) Color(0xFF1B5E20) else SpaRosewoodDark
+                                                color = if (dangBan) {
+                                                    if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF1B5E20)
+                                                } else {
+                                                    spaTitleColor()
+                                                }
                                             )
                                         }
                                     }
@@ -3646,7 +4621,7 @@ fun TabNguoi(
                                             if (coMacAdmin) {
                                                 Spacer(modifier = Modifier.width(6.dp))
                                                 Surface(
-                                                    color = SpaChampagne,
+                                                    color = if (accessible) MaterialTheme.colorScheme.secondary else SpaChampagne,
                                                     shape = RoundedCornerShape(6.dp),
                                                     modifier = Modifier.semantics {
                                                         contentDescription = "Được cấp quyền Admin"
@@ -3654,7 +4629,7 @@ fun TabNguoi(
                                                 ) {
                                                     Text(
                                                         text = "Admin",
-                                                        color = Color.White,
+                                                        color = if (accessible) MaterialTheme.colorScheme.onSecondary else Color.White,
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -3668,7 +4643,7 @@ fun TabNguoi(
                                         Text(
                                             "SĐT đăng nhập: ${linkedTk?.username ?: nv.sdt}",
                                             fontSize = 13.sp,
-                                            color = SpaRosewood
+                                            color = spaAccentTextColor()
                                         )
 
                                         if (nv.gc.isNotBlank()) {
@@ -3683,8 +4658,19 @@ fun TabNguoi(
 
                                 Surface(
                                     shape = RoundedCornerShape(20.dp),
-                                    color = if (dangBan) SpaSageLight else Color(0xFFF5EBE0),
-                                    border = BorderStroke(1.dp, if (dangBan) SpaSageGreen else Color(0xFFD6C8BC))
+                                    color = if (dangBan) {
+                                        if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight
+                                    } else {
+                                        if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFF5EBE0)
+                                    },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (dangBan) {
+                                            if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen
+                                        } else {
+                                            if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFD6C8BC)
+                                        }
+                                    )
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -3693,14 +4679,21 @@ fun TabNguoi(
                                         Box(
                                             modifier = Modifier
                                                 .size(7.dp)
-                                                .background(if (dangBan) SpaSageGreen else Color(0xFF9E9E9E), CircleShape)
+                                                .background(
+                                                    if (dangBan) spaSuccessTextColor() else (if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF9E9E9E)),
+                                                    CircleShape
+                                                )
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = if (dangBan) "Đang làm" else "Đang rảnh",
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (dangBan) Color(0xFF1B5E20) else Color(0xFF6E5D5D)
+                                            color = if (dangBan) {
+                                                if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF1B5E20)
+                                            } else {
+                                                if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF6E5D5D)
+                                            }
                                         )
                                     }
                                 }
@@ -3720,8 +4713,24 @@ fun TabNguoi(
             onDismissRequest = { showThemKhDialog = false },
             title = { Text("Thêm Khách hàng", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = ten, onValueChange = { ten = it }, label = { Text("Tên khách hàng") }, singleLine = true)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = ten,
+                        onValueChange = { ten = it },
+                        label = { Text("Tên khách hàng") },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói tên khách hàng",
+                                onResult = { spoken -> ten = spoken }
+                            )
+                        },
+                        singleLine = true
+                    )
                     OutlinedTextField(
                         value = sdt,
                         onValueChange = { sdt = it },
@@ -3736,14 +4745,15 @@ fun TabNguoi(
                     onClick = {
                         if (ten.isNotBlank()) {
                             store.themKhachHang(ten, sdt)
+                            FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                             showThemKhDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                    modifier = Modifier.height(48.dp)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Lưu khách hàng") }
             },
-            dismissButton = { TextButton(onClick = { showThemKhDialog = false }) { Text("Hủy") } }
+            dismissButton = { TextButton(onClick = { showThemKhDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") } }
         )
     }
 
@@ -3754,8 +4764,24 @@ fun TabNguoi(
             onDismissRequest = { khCanSua = null },
             title = { Text("Sửa thông tin Khách hàng", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = tenMoi, onValueChange = { tenMoi = it }, label = { Text("Tên khách hàng") }, singleLine = true)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = tenMoi,
+                        onValueChange = { tenMoi = it },
+                        label = { Text("Tên khách hàng") },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói tên khách hàng",
+                                onResult = { spoken -> tenMoi = spoken }
+                            )
+                        },
+                        singleLine = true
+                    )
                     OutlinedTextField(
                         value = sdtMoi,
                         onValueChange = { sdtMoi = it },
@@ -3769,13 +4795,14 @@ fun TabNguoi(
                 Button(
                     onClick = {
                         store.suaKhachHang(kh.id, tenMoi, sdtMoi)
+                        FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                         khCanSua = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                    modifier = Modifier.height(48.dp)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Lưu thay đổi") }
             },
-            dismissButton = { TextButton(onClick = { khCanSua = null }) { Text("Hủy") } }
+            dismissButton = { TextButton(onClick = { khCanSua = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") } }
         )
     }
 
@@ -3785,7 +4812,12 @@ fun TabNguoi(
             onDismissRequest = { khDangKyGoi = null },
             title = { Text("Mua Gói cho ${kh.ten}", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     store.gois.forEach { goi ->
                         FilterChip(
                             selected = selectedGoiId == goi.id,
@@ -3801,11 +4833,11 @@ fun TabNguoi(
                         store.dangKyGoiChoKhach(kh.id, selectedGoiId)
                         khDangKyGoi = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                    modifier = Modifier.height(48.dp)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Xác nhận mua gói") }
             },
-            dismissButton = { TextButton(onClick = { khDangKyGoi = null }) { Text("Đóng") } }
+            dismissButton = { TextButton(onClick = { khDangKyGoi = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Đóng") } }
         )
     }
 
@@ -3840,10 +4872,10 @@ fun TabNguoi(
                                             Text(goi.ten, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
                                             if (canManageCustomers) {
                                                 IconButton(
-                                                    onClick = { store.xoaDangKyGoiKhach(dk.id) },
-                                                    modifier = Modifier.size(36.dp)
+                                                    onClick = { dkCanXoaConfirm = dk },
+                                                    modifier = Modifier.size(48.dp)
                                                 ) {
-                                                    Icon(Icons.Default.Delete, contentDescription = "Xóa gói đăng ký", tint = SpaDanger)
+                                                    Icon(Icons.Default.Delete, contentDescription = "Xóa gói đăng ký", tint = spaDangerTextColor())
                                                 }
                                             }
                                         }
@@ -3855,7 +4887,7 @@ fun TabNguoi(
                                         LinearProgressIndicator(
                                             progress = { progress },
                                             modifier = Modifier.fillMaxWidth(),
-                                            color = SpaSageGreen
+                                            color = spaSuccessTextColor()
                                         )
                                         if (canManageCustomers) {
                                             Spacer(modifier = Modifier.height(8.dp))
@@ -3871,7 +4903,7 @@ fun TabNguoi(
                                                             store.suaDangKyGoiKhach(dk.id, (dk.luotDaDung - 1).coerceAtLeast(0))
                                                         },
                                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                                        modifier = Modifier.height(36.dp)
+                                                        modifier = Modifier.heightIn(min = 48.dp)
                                                     ) {
                                                         Text("-1 buổi", fontSize = 12.sp)
                                                     }
@@ -3881,7 +4913,7 @@ fun TabNguoi(
                                                             store.suaDangKyGoiKhach(dk.id, (dk.luotDaDung + 1).coerceAtMost(goi.soBuoi))
                                                         },
                                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                                        modifier = Modifier.height(36.dp)
+                                                        modifier = Modifier.heightIn(min = 48.dp)
                                                     ) {
                                                         Text("+1 buổi", fontSize = 12.sp)
                                                     }
@@ -3900,15 +4932,15 @@ fun TabNguoi(
                                                 }.trim()
                                                 sharePlainText(context, "Tiến độ gói - ${kh.ten}", msg)
                                             },
-                                            colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                            colors = spaPrimaryButtonColors(),
                                             shape = RoundedCornerShape(10.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                         ) {
                                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Gửi Zalo báo tiến độ", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Text("Gửi Zalo báo tiến độ", fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                         }
                                     }
                                 }
@@ -3918,7 +4950,7 @@ fun TabNguoi(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { khXemTienDo = null }) { Text("Đóng") }
+                TextButton(onClick = { khXemTienDo = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Đóng") }
             }
         )
     }
@@ -3928,6 +4960,57 @@ fun TabNguoi(
             kh = kh,
             store = store,
             onDismiss = { khXemLichSu = null }
+        )
+    }
+
+    khCanXoaConfirm?.let { targetKh ->
+        AlertDialog(
+            onDismissRequest = { khCanXoaConfirm = null },
+            title = { Text("Xác nhận xóa khách hàng", fontWeight = FontWeight.Bold, color = spaDangerTextColor()) },
+            text = { Text("Bạn chắc chắn muốn xóa khách hàng \"${targetKh.ten}\" (${targetKh.sdt.ifBlank { "Chưa có SĐT" }})?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        store.xoaKhachHang(targetKh.id)
+                        FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                        khCanXoaConfirm = null
+                    },
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Xác nhận xóa", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { khCanXoaConfirm = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Hủy") }
+            }
+        )
+    }
+
+    dkCanXoaConfirm?.let { targetDk ->
+        val goiName = store.gois.firstOrNull { it.id == targetDk.goiId }?.ten ?: "Gói liệu trình"
+        AlertDialog(
+            onDismissRequest = { dkCanXoaConfirm = null },
+            title = { Text("Xác nhận xóa gói đã đăng ký", fontWeight = FontWeight.Bold, color = spaDangerTextColor()) },
+            text = { Text("Xóa thẻ gói \"$goiName\" khỏi khách hàng này?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        store.xoaDangKyGoiKhach(targetDk.id)
+                        FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                        dkCanXoaConfirm = null
+                    },
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Xác nhận xóa", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { dkCanXoaConfirm = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Hủy") }
+            }
         )
     }
 }
@@ -3950,7 +5033,7 @@ fun ChiTietLichSuKhachDialog(
                     text = "Hồ sơ & Lịch sử: ${kh.ten}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = SpaRosewoodDark
+                    color = spaTitleColor()
                 )
                 Text(
                     text = "SĐT: ${kh.sdt.ifBlank { "Chưa có SĐT" }}",
@@ -3979,15 +5062,15 @@ fun ChiTietLichSuKhachDialog(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Tổng lượt làm", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${lichSuVe.size} lượt", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = SpaRosewoodDark)
+                            Text("${lichSuVe.size} lượt", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = spaTitleColor())
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Tổng chi tiêu", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(formatVnd(tongChiTieu), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = SpaSageGreen)
+                            Text(formatVnd(tongChiTieu), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = spaSuccessTextColor())
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Gói đã mua", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${dsDk.size} gói", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = SpaRosewoodDark)
+                            Text("${dsDk.size} gói", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = spaTitleColor())
                         }
                     }
                 }
@@ -3996,7 +5079,7 @@ fun ChiTietLichSuKhachDialog(
                     text = "Lịch sử dịch vụ đã làm (${lichSuVe.size}):",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = SpaRosewoodDark
+                    color = spaTitleColor()
                 )
 
                 if (lichSuVe.isEmpty()) {
@@ -4008,7 +5091,7 @@ fun ChiTietLichSuKhachDialog(
                         Text(
                             text = "Khách hàng chưa có lịch sử làm dịch vụ nào.",
                             fontSize = 13.sp,
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(14.dp)
                         )
                     }
@@ -4023,9 +5106,9 @@ fun ChiTietLichSuKhachDialog(
                             else -> "Đang làm"
                         }
                         val statusColor = when {
-                            ve.daHoanTat -> SpaSageGreen
-                            ve.choChot -> SpaDanger
-                            else -> SpaRosewood
+                            ve.daHoanTat -> spaSuccessTextColor()
+                            ve.choChot -> spaDangerTextColor()
+                            else -> spaAccentTextColor()
                         }
 
                         val talkBackItem = "Dịch vụ $tenDv, ngày ${ve.ngay}, thời gian $timeNote, kỹ thuật viên $tenKtv, thu ${if (ve.dungGoi) "0 đồng trừ gói" else formatVndSpeakable(ve.thu)}, trạng thái $statusText."
@@ -4083,7 +5166,7 @@ fun ChiTietLichSuKhachDialog(
                                         text = "📝 Ghi chú: ${ve.dvNgoai}",
                                         fontSize = 12.sp,
                                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                                        color = SpaRosewoodDark
+                                        color = spaTitleColor()
                                     )
                                 }
                             }
@@ -4097,7 +5180,7 @@ fun ChiTietLichSuKhachDialog(
                         text = "Gói liệu trình đã mua (${dsDk.size}):",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = SpaSageGreen
+                        color = spaSuccessTextColor()
                     )
                     dsDk.forEach { dk ->
                         val goi = store.gois.firstOrNull { it.id == dk.goiId }
@@ -4113,7 +5196,7 @@ fun ChiTietLichSuKhachDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Đóng", fontWeight = FontWeight.Bold)
             }
         }
@@ -4131,6 +5214,22 @@ fun TabMenuVaGoi(store: SpaStore) {
     var showDvDialog by remember { mutableStateOf(false) }
     var editingGoi by remember { mutableStateOf<Goi?>(null) }
     var showGoiDialog by remember { mutableStateOf(false) }
+    var dvCanXoaConfirm by remember { mutableStateOf<DV?>(null) }
+    var goiCanXoaConfirm by remember { mutableStateOf<Goi?>(null) }
+    var menuSearchQuery by rememberSaveable { mutableStateOf("") }
+
+    val filteredDvs = if (menuSearchQuery.isBlank()) {
+        store.dvs
+    } else {
+        val qNorm = normalizeVietnameseText(menuSearchQuery.trim())
+        store.dvs.filter { normalizeVietnameseText("${it.ten} ${it.moTa} ${it.khuyenMaiMoTa}").contains(qNorm) }
+    }
+    val filteredGois = if (menuSearchQuery.isBlank()) {
+        store.gois
+    } else {
+        val qNorm = normalizeVietnameseText(menuSearchQuery.trim())
+        store.gois.filter { normalizeVietnameseText(it.ten).contains(qNorm) }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -4141,25 +5240,27 @@ fun TabMenuVaGoi(store: SpaStore) {
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                border = if (isAccessibleContrastTheme()) spaCardBorder() else null,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    val accessible = isAccessibleContrastTheme()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
                                 "Bảng giá Dịch vụ & Gói",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = SpaRosewoodDark
+                                color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
                             )
                             Text(
                                 "Phục vụ tại nhà: 0867.079.882",
                                 fontSize = 13.sp,
-                                color = SpaRosewood
+                                color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewood
                             )
                         }
                         Button(
@@ -4179,16 +5280,16 @@ fun TabMenuVaGoi(store: SpaStore) {
                                 }.trim()
                                 sharePlainText(context, "Bảng giá Khiếm Thị Việt", menuCard)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                            colors = spaPrimaryButtonColors(),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .semantics { contentDescription = "Chia sẻ bảng giá qua Zalo hoặc tin nhắn" }
                                 .testTag("btn_share_menu")
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Chia sẻ giá")
+                            Text("Chia sẻ giá", textAlign = TextAlign.Center)
                         }
                     }
 
@@ -4202,9 +5303,9 @@ fun TabMenuVaGoi(store: SpaStore) {
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
-                                Text("+ Thêm Dịch vụ", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("+ Thêm Dịch vụ", fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -4213,9 +5314,9 @@ fun TabMenuVaGoi(store: SpaStore) {
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
-                                Text("+ Tạo Gói", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("+ Tạo Gói", fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                             }
                         }
                     }
@@ -4224,13 +5325,42 @@ fun TabMenuVaGoi(store: SpaStore) {
         }
 
         item {
-            SectionTitle(
-                title = "Dịch vụ lẻ (${store.dvs.size})",
-                subtitle = if (canManage) "Bấm biểu tượng bút để sửa giá/hoa hồng hoặc thùng rác để xóa" else "Chế độ quan sát bảng giá dịch vụ"
+            OutlinedTextField(
+                value = menuSearchQuery,
+                onValueChange = { menuSearchQuery = it },
+                label = { Text("Tìm dịch vụ hoặc gói liệu trình") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (menuSearchQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = { menuSearchQuery = "" },
+                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            ) {
+                                Icon(Icons.Default.Clear, contentDescription = "Xóa từ khóa tìm dịch vụ")
+                            }
+                        }
+                        VoiceInputIconButton(
+                            contentDescription = "Nói tên dịch vụ cần tìm",
+                            onResult = { spoken -> menuSearchQuery = spoken }
+                        )
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
-        items(store.dvs, key = { it.id }) { dv ->
+        item {
+            SectionTitle(
+                title = "Dịch vụ lẻ (${filteredDvs.size})",
+                subtitle = if (canManage) "Bấm biểu tượng bút để sửa giá/khuyến mãi/hoa hồng hoặc thùng rác để xóa" else "Chế độ quan sát bảng giá dịch vụ"
+            )
+        }
+
+        items(filteredDvs, key = { it.id }) { dv ->
+            val giaThuc = dv.giaSauKhuyenMai()
+            val coKhuyenMai = dv.giamGiaVnd > 0L && giaThuc < dv.gia
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -4248,16 +5378,49 @@ fun TabMenuVaGoi(store: SpaStore) {
                         modifier = Modifier
                             .weight(1f)
                             .semantics(mergeDescendants = true) {
-                                contentDescription = "Dịch vụ ${dv.ten}, thời lượng ${dv.phut} phút, giá ${formatVndSpeakable(dv.gia)}, hoa hồng KTV ${formatVndSpeakable(dv.chietKhauVnd)}."
+                                contentDescription = "Dịch vụ ${dv.ten}, thời lượng ${dv.phut} phút, giá ${formatVndSpeakable(giaThuc)}${if (coKhuyenMai) " (giá gốc ${formatVndSpeakable(dv.gia)}, đang khuyến mãi)" else ""}, hoa hồng KTV ${formatVndSpeakable(dv.chietKhauVnd)}."
                             }
                     ) {
                         Text(dv.ten, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(
-                            "Giá: ${formatVnd(dv.gia)} • Hoa hồng KTV: ${formatVnd(dv.chietKhauVnd)}",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SpaRosewood
-                        )
+                        if (coKhuyenMai) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = formatVnd(dv.gia),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = TextStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
+                                )
+                                Text(
+                                    text = "${formatVnd(giaThuc)} (${dv.phut}p)",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = spaWarningTextColor()
+                                )
+                            }
+                            if (dv.khuyenMaiMoTa.isNotBlank()) {
+                                Text(
+                                    text = "🎁 ${dv.khuyenMaiMoTa} (-${formatVnd(dv.giamGiaVnd)})",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = spaWarningTextColor()
+                                )
+                            }
+                            Text(
+                                text = "Hoa hồng KTV: ${formatVnd(dv.chietKhauVnd)}",
+                                fontSize = 13.sp,
+                                color = spaAccentTextColor()
+                            )
+                        } else {
+                            Text(
+                                "Giá: ${formatVnd(dv.gia)} (${dv.phut}p) • Hoa hồng KTV: ${formatVnd(dv.chietKhauVnd)}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = spaAccentTextColor()
+                            )
+                        }
                     }
                     if (canManage) {
                         Row {
@@ -4270,15 +5433,15 @@ fun TabMenuVaGoi(store: SpaStore) {
                                     .size(48.dp)
                                     .semantics { contentDescription = "Sửa dịch vụ ${dv.ten}" }
                             ) {
-                                Icon(Icons.Default.Edit, contentDescription = null, tint = SpaRosewood)
+                                Icon(Icons.Default.Edit, contentDescription = null, tint = spaAccentTextColor())
                             }
                             IconButton(
-                                onClick = { store.xoaDichVu(dv.id) },
+                                onClick = { dvCanXoaConfirm = dv },
                                 modifier = Modifier
                                     .size(48.dp)
                                     .semantics { contentDescription = "Xóa dịch vụ ${dv.ten}" }
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = null, tint = SpaDanger)
+                                Icon(Icons.Default.Delete, contentDescription = null, tint = spaDangerTextColor())
                             }
                         }
                     }
@@ -4288,12 +5451,12 @@ fun TabMenuVaGoi(store: SpaStore) {
 
         item {
             SectionTitle(
-                title = "Gói liệu trình (${store.gois.size})",
+                title = "Gói liệu trình (${filteredGois.size})",
                 subtitle = if (canManage) "Mua trọn gói nhiều buổi • Bấm bút để sửa giá/số buổi/tặng kèm" else "Mua trọn gói nhiều buổi"
             )
         }
 
-        items(store.gois, key = { it.id }) { goi ->
+        items(filteredGois, key = { it.id }) { goi ->
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -4320,13 +5483,13 @@ fun TabMenuVaGoi(store: SpaStore) {
                             "${goi.soBuoi} buổi${if (goi.chiTietLuot.isNotBlank()) " (${goi.chiTietLuot})" else ""} • Trọn gói: ${formatVnd(goi.gia)}",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = SpaSageGreen
+                            color = spaSuccessTextColor()
                         )
                         if (dvTangKemName.isNotBlank()) {
                             Text(
                                 "🎁 Tặng kèm mỗi buổi (Vẫn tính hoa hồng KTV): $dvTangKemName",
                                 fontSize = 12.sp,
-                                color = SpaRosewood
+                                color = spaAccentTextColor()
                             )
                         }
                     }
@@ -4341,15 +5504,15 @@ fun TabMenuVaGoi(store: SpaStore) {
                                     .size(48.dp)
                                     .semantics { contentDescription = "Sửa ${goi.ten}" }
                             ) {
-                                Icon(Icons.Default.Edit, contentDescription = null, tint = SpaRosewood)
+                                Icon(Icons.Default.Edit, contentDescription = null, tint = spaAccentTextColor())
                             }
                             IconButton(
-                                onClick = { store.xoaGoiLieuTrinh(goi.id) },
+                                onClick = { goiCanXoaConfirm = goi },
                                 modifier = Modifier
                                     .size(48.dp)
                                     .semantics { contentDescription = "Xóa ${goi.ten}" }
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = null, tint = SpaDanger)
+                                Icon(Icons.Default.Delete, contentDescription = null, tint = spaDangerTextColor())
                             }
                         }
                     }
@@ -4364,19 +5527,35 @@ fun TabMenuVaGoi(store: SpaStore) {
         var phut by remember { mutableStateOf((editingDv?.phut ?: 60).toString()) }
         var gia by remember { mutableStateOf((editingDv?.gia ?: 180000L).toString()) }
         var chietKhau by remember { mutableStateOf((editingDv?.chietKhauVnd ?: 90000L).toString()) }
+        var giamGiaVndInput by remember { mutableStateOf((editingDv?.giamGiaVnd ?: 0L).let { if (it == 0L) "" else it.toString() }) }
+        var khuyenMaiMoTaInput by remember { mutableStateOf(editingDv?.khuyenMaiMoTa ?: "") }
         var moTa by remember { mutableStateOf(editingDv?.moTa ?: "") }
 
         AlertDialog(
             onDismissRequest = { showDvDialog = false },
             title = { Text(if (editingDv == null) "Thêm Dịch vụ" else "Sửa Dịch vụ", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        "Lưu ý: Khi thay đổi Giá vé hoặc Hoa hồng KTV (VNĐ), hệ thống sẽ áp dụng mức mới từ thời điểm lưu trở đi.",
+                        "Lưu ý: Khi thay đổi Giá vé, Khuyến mãi hoặc Hoa hồng KTV (VNĐ), hệ thống sẽ áp dụng mức mới từ thời điểm lưu trở đi.",
                         fontSize = 12.sp,
-                        color = SpaSageGreen
+                        color = spaSuccessTextColor()
                     )
-                    OutlinedTextField(value = ten, onValueChange = { ten = it }, label = { Text("Tên dịch vụ") }, singleLine = true)
+                    OutlinedTextField(
+                        value = ten,
+                        onValueChange = { ten = it },
+                        label = { Text("Tên dịch vụ") },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói tên dịch vụ",
+                                onResult = { spoken -> ten = spoken }
+                            )
+                        },
+                        singleLine = true
+                    )
                     OutlinedTextField(
                         value = phut,
                         onValueChange = { phut = it.filter { c -> c.isDigit() } },
@@ -4398,6 +5577,27 @@ fun TabMenuVaGoi(store: SpaStore) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true
                     )
+                    OutlinedTextField(
+                        value = giamGiaVndInput,
+                        onValueChange = { giamGiaVndInput = it.filter { c -> c.isDigit() } },
+                        label = { Text("Giảm giá / Khuyến mãi (VNĐ)") },
+                        placeholder = { Text("0 nếu không khuyến mãi") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = khuyenMaiMoTaInput,
+                        onValueChange = { khuyenMaiMoTaInput = it },
+                        label = { Text("Mô tả khuyến mãi (tùy chọn)") },
+                        placeholder = { Text("VD: Giảm 20k giờ vàng") },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói mô tả khuyến mãi",
+                                onResult = { spoken -> khuyenMaiMoTaInput = spoken }
+                            )
+                        },
+                        singleLine = true
+                    )
                 }
             },
             confirmButton = {
@@ -4410,15 +5610,24 @@ fun TabMenuVaGoi(store: SpaStore) {
                                 phut = phut.toIntOrNull() ?: 60,
                                 gia = gia.toLongOrNull() ?: 0L,
                                 moTa = moTa,
-                                chietKhauVnd = chietKhau.toLongOrNull() ?: 0L
+                                chietKhauVnd = chietKhau.toLongOrNull() ?: 0L,
+                                giamGiaVnd = giamGiaVndInput.toLongOrNull() ?: 0L,
+                                khuyenMaiMoTa = khuyenMaiMoTaInput
                             )
+                            FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                             showDvDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Lưu") }
             },
-            dismissButton = { TextButton(onClick = { showDvDialog = false }) { Text("Hủy") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showDvDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Hủy") }
+            }
         )
     }
 
@@ -4509,13 +5718,70 @@ fun TabMenuVaGoi(store: SpaStore) {
                                 chiTietLuot = editingGoi?.chiTietLuot ?: "",
                                 dvTangKem = dvTangKemId
                             )
+                            FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                             showGoiDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
-                ) { Text(if (editingGoi == null) "Tạo gói" else "Lưu thay đổi") }
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text(if (editingGoi == null) "Tạo gói" else "Lưu thay đổi", textAlign = TextAlign.Center) }
             },
-            dismissButton = { TextButton(onClick = { showGoiDialog = false }) { Text("Hủy") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { showGoiDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Hủy") }
+            }
+        )
+    }
+
+    dvCanXoaConfirm?.let { targetDv ->
+        AlertDialog(
+            onDismissRequest = { dvCanXoaConfirm = null },
+            title = { Text("Xác nhận xóa dịch vụ", fontWeight = FontWeight.Bold, color = spaDangerTextColor()) },
+            text = { Text("Bạn chắc chắn muốn xóa dịch vụ \"${targetDv.ten}\"?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        store.xoaDichVu(targetDv.id)
+                        FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                        dvCanXoaConfirm = null
+                    },
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Xác nhận xóa", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { dvCanXoaConfirm = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Hủy") }
+            }
+        )
+    }
+
+    goiCanXoaConfirm?.let { targetGoi ->
+        AlertDialog(
+            onDismissRequest = { goiCanXoaConfirm = null },
+            title = { Text("Xác nhận xóa gói liệu trình", fontWeight = FontWeight.Bold, color = spaDangerTextColor()) },
+            text = { Text("Bạn chắc chắn muốn xóa gói \"${targetGoi.ten}\"?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        store.xoaGoiLieuTrinh(targetGoi.id)
+                        FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                        goiCanXoaConfirm = null
+                    },
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Xác nhận xóa", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { goiCanXoaConfirm = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Hủy") }
+            }
         )
     }
 }
@@ -4525,9 +5791,12 @@ fun TabMenuVaGoi(store: SpaStore) {
 // =========================================================================
 @Composable
 fun TabSoQuy(store: SpaStore) {
+    val context = LocalContext.current
     val canManageFinance = store.currentUser.hasPermission(QuyenHan.CAN_MANAGE_FINANCE)
     var showAddTcDialog by remember { mutableStateOf(false) }
     var editingTc by remember { mutableStateOf<TC?>(null) }
+    var tcCanXoaConfirm by remember { mutableStateOf<TC?>(null) }
+    var cashSearchQuery by rememberSaveable { mutableStateOf("") }
 
     if (!canManageFinance) {
         Box(
@@ -4548,7 +5817,7 @@ fun TabSoQuy(store: SpaStore) {
                         },
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = SpaDanger, modifier = Modifier.size(44.dp))
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = spaDangerTextColor(), modifier = Modifier.size(44.dp))
                     Spacer(modifier = Modifier.height(10.dp))
                     Text("Khóa quyền Sổ quỹ Thu / Chi", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Spacer(modifier = Modifier.height(6.dp))
@@ -4562,11 +5831,19 @@ fun TabSoQuy(store: SpaStore) {
         return
     }
 
-    val danhSachThuNgoai = remember(store.tcs.size, store.tcs.map { it.tien }.sum()) {
-        store.tcs.filter { it.loai == LoaiTC.THU && !store.laPhieuThuTuVe(it) }
+    val danhSachThuNgoai = remember(store.tcs.size, store.tcs.map { it.tien }.sum(), cashSearchQuery) {
+        val qNorm = normalizeVietnameseText(cashSearchQuery.trim())
+        store.tcs.filter {
+            it.loai == LoaiTC.THU && !store.laPhieuThuTuVe(it) &&
+                (qNorm.isBlank() || normalizeVietnameseText("${it.lyDo} ${it.ngay}").contains(qNorm))
+        }
     }
-    val danhSachChiNgoai = remember(store.tcs.size, store.tcs.map { it.tien }.sum()) {
-        store.tcs.filter { it.loai == LoaiTC.CHI && !store.laPhieuChiHoaHongKtv(it) }
+    val danhSachChiNgoai = remember(store.tcs.size, store.tcs.map { it.tien }.sum(), cashSearchQuery) {
+        val qNorm = normalizeVietnameseText(cashSearchQuery.trim())
+        store.tcs.filter {
+            it.loai == LoaiTC.CHI && !store.laPhieuChiHoaHongKtv(it) &&
+                (qNorm.isBlank() || normalizeVietnameseText("${it.lyDo} ${it.ngay}").contains(qNorm))
+        }
     }
 
     val tongThuNgoai = danhSachThuNgoai.sumOf { it.tien }
@@ -4602,7 +5879,7 @@ fun TabSoQuy(store: SpaStore) {
                             "SỔ QUỸ NGOÀI LỀ",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
-                            color = SpaRosewoodDark
+                            color = spaTitleColor()
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -4622,17 +5899,17 @@ fun TabSoQuy(store: SpaStore) {
                                 initialLoaiAdd = LoaiTC.THU
                                 showAddTcDialog = true
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen),
+                            colors = spaSuccessButtonColors(),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .semantics { contentDescription = "Nhập khoản thu ngoài lề mới" }
                                 .testTag("btn_add_income_outside")
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("+ Thu ngoài", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("+ Thu ngoài", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                         }
 
                         Button(
@@ -4640,19 +5917,44 @@ fun TabSoQuy(store: SpaStore) {
                                 initialLoaiAdd = LoaiTC.CHI
                                 showAddTcDialog = true
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = SpaDanger),
+                            colors = spaDangerButtonColors(),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .semantics { contentDescription = "Nhập khoản chi ngoài lề mới" }
                                 .testTag("btn_add_expense_outside")
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("- Chi ngoài", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("- Chi ngoài", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                         }
                     }
+
+                    OutlinedTextField(
+                        value = cashSearchQuery,
+                        onValueChange = { cashSearchQuery = it },
+                        label = { Text("Tìm khoản thu / chi theo ghi chú hoặc ngày") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        trailingIcon = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (cashSearchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { cashSearchQuery = "" },
+                                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Xóa tìm kiếm sổ quỹ")
+                                    }
+                                }
+                                VoiceInputIconButton(
+                                    contentDescription = "Nói nội dung khoản thu chi để tìm",
+                                    onResult = { spoken -> cashSearchQuery = spoken }
+                                )
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -4668,10 +5970,11 @@ fun TabSoQuy(store: SpaStore) {
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val accessible = isAccessibleContrastTheme()
                     Surface(
-                        color = SpaSageGreen.copy(alpha = 0.12f),
+                        color = if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageGreen.copy(alpha = 0.12f),
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, SpaSageGreen.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -4680,18 +5983,21 @@ fun TabSoQuy(store: SpaStore) {
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            val thuHdrColor = if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else SpaSageGreen
                             Text(
                                 "THU NGOÀI LỀ (${danhSachThuNgoai.size})",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = SpaSageGreen
+                                color = thuHdrColor,
+                                textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "+${formatVnd(tongThuNgoai)}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = SpaSageGreen
+                                color = thuHdrColor,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -4721,7 +6027,7 @@ fun TabSoQuy(store: SpaStore) {
                             SoQuyCompactCard(
                                 tc = tc,
                                 onEdit = { editingTc = tc },
-                                onDelete = { store.xoaGiaoDichSoQuy(tc.id) }
+                                onDelete = { tcCanXoaConfirm = tc }
                             )
                         }
                     }
@@ -4732,10 +6038,11 @@ fun TabSoQuy(store: SpaStore) {
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val accessible = isAccessibleContrastTheme()
                     Surface(
-                        color = SpaDanger.copy(alpha = 0.12f),
+                        color = if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDanger.copy(alpha = 0.12f),
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, SpaDanger.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.error else SpaDanger.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -4744,18 +6051,21 @@ fun TabSoQuy(store: SpaStore) {
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            val chiHdrColor = if (accessible) MaterialTheme.colorScheme.onErrorContainer else SpaDanger
                             Text(
                                 "CHI NGOÀI LỀ (${danhSachChiNgoai.size})",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = SpaDanger
+                                color = chiHdrColor,
+                                textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "-${formatVnd(tongChiNgoai)}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = SpaDanger
+                                color = chiHdrColor,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -4785,7 +6095,7 @@ fun TabSoQuy(store: SpaStore) {
                             SoQuyCompactCard(
                                 tc = tc,
                                 onEdit = { editingTc = tc },
-                                onDelete = { store.xoaGiaoDichSoQuy(tc.id) }
+                                onDelete = { tcCanXoaConfirm = tc }
                             )
                         }
                     }
@@ -4809,7 +6119,12 @@ fun TabSoQuy(store: SpaStore) {
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = loai == LoaiTC.THU,
@@ -4835,6 +6150,12 @@ fun TabSoQuy(store: SpaStore) {
                         onValueChange = { lyDo = it },
                         label = { Text("Ghi chú / Lý do (tự viết)") },
                         placeholder = { Text("VD: Bán kem massage, tiền điện, mua chè...") },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói ghi chú hoặc lý do thu chi",
+                                onResult = { spoken -> lyDo = spoken }
+                            )
+                        },
                         singleLine = false,
                         maxLines = 3,
                         modifier = Modifier.fillMaxWidth()
@@ -4847,13 +6168,15 @@ fun TabSoQuy(store: SpaStore) {
                         val amount = tien.toLongOrNull() ?: 0L
                         if (amount > 0 && lyDo.isNotBlank()) {
                             store.themGiaoDichSoQuy(loai, amount, lyDo)
+                            FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                             showAddTcDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = if (loai == LoaiTC.THU) SpaSageGreen else SpaDanger)
+                    colors = if (loai == LoaiTC.THU) spaSuccessButtonColors() else spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Lưu khoản ngoài") }
             },
-            dismissButton = { TextButton(onClick = { showAddTcDialog = false }) { Text("Hủy") } }
+            dismissButton = { TextButton(onClick = { showAddTcDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") } }
         )
     }
 
@@ -4866,7 +6189,12 @@ fun TabSoQuy(store: SpaStore) {
             onDismissRequest = { editingTc = null },
             title = { Text("Sửa khoản ngoài lề", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = loaiMoi == LoaiTC.THU, onClick = { loaiMoi = LoaiTC.THU }, label = { Text("+ Khoản Thu") })
                         FilterChip(selected = loaiMoi == LoaiTC.CHI, onClick = { loaiMoi = LoaiTC.CHI }, label = { Text("- Khoản Chi") })
@@ -4883,6 +6211,12 @@ fun TabSoQuy(store: SpaStore) {
                         value = lyDoMoi,
                         onValueChange = { lyDoMoi = it },
                         label = { Text("Ghi chú / Lý do") },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói ghi chú hoặc lý do thu chi",
+                                onResult = { spoken -> lyDoMoi = spoken }
+                            )
+                        },
                         singleLine = false,
                         maxLines = 3,
                         modifier = Modifier.fillMaxWidth()
@@ -4901,12 +6235,39 @@ fun TabSoQuy(store: SpaStore) {
                     onClick = {
                         val amount = tienMoi.toLongOrNull() ?: tc.tien
                         store.suaGiaoDichSoQuy(tc.id, loaiMoi, amount, lyDoMoi, ngayMoi)
+                        FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
                         editingTc = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Lưu thay đổi") }
             },
-            dismissButton = { TextButton(onClick = { editingTc = null }) { Text("Hủy") } }
+            dismissButton = { TextButton(onClick = { editingTc = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") } }
+        )
+    }
+
+    tcCanXoaConfirm?.let { targetTc ->
+        AlertDialog(
+            onDismissRequest = { tcCanXoaConfirm = null },
+            title = { Text("Xác nhận xóa giao dịch", fontWeight = FontWeight.Bold, color = spaDangerTextColor()) },
+            text = { Text("Xóa khoản ${targetTc.loai.label} \"${targetTc.lyDo}\" (${formatVnd(targetTc.tien)})?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        store.xoaGiaoDichSoQuy(targetTc.id)
+                        FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                        tcCanXoaConfirm = null
+                    },
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Xác nhận xóa", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { tcCanXoaConfirm = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Hủy") }
+            }
         )
     }
 }
@@ -4918,11 +6279,19 @@ private fun SoQuyCompactCard(
     onDelete: () -> Unit
 ) {
     val isThu = tc.loai == LoaiTC.THU
+    val accessible = isAccessibleContrastTheme()
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, if (isThu) SpaSageGreen.copy(alpha = 0.35f) else SpaDanger.copy(alpha = 0.35f)),
+        border = BorderStroke(
+            1.dp,
+            if (isThu) {
+                if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen.copy(alpha = 0.35f)
+            } else {
+                if (accessible) MaterialTheme.colorScheme.error else SpaDanger.copy(alpha = 0.35f)
+            }
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -4942,9 +6311,9 @@ private fun SoQuyCompactCard(
                     text = (if (isThu) "+" else "-") + formatVnd(tc.tien),
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.sp,
-                    color = if (isThu) SpaSageGreen else SpaDanger,
-                    maxLines = 1,
-                    softWrap = false,
+                    color = if (isThu) spaSuccessTextColor() else spaDangerTextColor(),
+                    maxLines = 2,
+                    softWrap = true,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -4952,8 +6321,8 @@ private fun SoQuyCompactCard(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    softWrap = false,
+                    maxLines = 2,
+                    softWrap = true,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -4974,18 +6343,18 @@ private fun SoQuyCompactCard(
                 IconButton(
                     onClick = onEdit,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .semantics { contentDescription = "Sửa khoản ngoài ${tc.lyDo}" }
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = null, tint = SpaRosewood, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Edit, contentDescription = null, tint = spaAccentTextColor(), modifier = Modifier.size(18.dp))
                 }
                 IconButton(
                     onClick = onDelete,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .semantics { contentDescription = "Xóa khoản ngoài ${tc.lyDo}" }
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = null, tint = SpaDanger, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Delete, contentDescription = null, tint = spaDangerTextColor(), modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -5025,7 +6394,7 @@ private fun SoQuyTransactionRow(
                 ) {
                     Text(
                         text = "${tc.loai.label.uppercase()} • ${tc.ngay}",
-                        color = if (isThu) SpaSageGreen else SpaDanger,
+                        color = if (isThu) spaSuccessTextColor() else spaDangerTextColor(),
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
                     )
@@ -5033,7 +6402,7 @@ private fun SoQuyTransactionRow(
                         text = (if (isThu) "+" else "-") + formatVnd(tc.tien),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
-                        color = if (isThu) SpaSageGreen else SpaDanger
+                        color = if (isThu) spaSuccessTextColor() else spaDangerTextColor()
                     )
                 }
                 Text(tc.lyDo, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -5045,7 +6414,7 @@ private fun SoQuyTransactionRow(
                         .size(48.dp)
                         .semantics { contentDescription = "Sửa giao dịch ${tc.lyDo}" }
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = null, tint = SpaRosewood)
+                    Icon(Icons.Default.Edit, contentDescription = null, tint = spaAccentTextColor())
                 }
                 IconButton(
                     onClick = onDelete,
@@ -5053,7 +6422,7 @@ private fun SoQuyTransactionRow(
                         .size(48.dp)
                         .semantics { contentDescription = "Xóa giao dịch ${tc.lyDo}" }
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = null, tint = SpaDanger)
+                    Icon(Icons.Default.Delete, contentDescription = null, tint = spaDangerTextColor())
                 }
             }
         }
@@ -5100,7 +6469,7 @@ fun TabDoanhThuBaoCao(
                         },
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = SpaDanger, modifier = Modifier.size(44.dp))
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = spaDangerTextColor(), modifier = Modifier.size(44.dp))
                     Spacer(modifier = Modifier.height(10.dp))
                     Text("Khóa quyền Xem Báo cáo & Bảng lương", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Spacer(modifier = Modifier.height(6.dp))
@@ -5115,6 +6484,22 @@ fun TabDoanhThuBaoCao(
     }
 
     val context = LocalContext.current
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val csvContent = store.taoNoiDungBaoCaoCsv(filter, refDate, selectedCellKey)
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(csvContent.toByteArray(Charsets.UTF_8))
+                }
+                FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                Toast.makeText(context, "Đã lưu file báo cáo Excel/CSV thành công!", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "Lỗi khi lưu file CSV: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val oLichList = store.layDanhSachOLichBaoCao(filter, refDate, selectedCellKey)
     val selectedCell = oLichList.firstOrNull { it.keyDate == selectedCellKey }
     val activePeriodLabel = selectedCell?.moTaDayDu ?: formatPeriodLabel(refDate, filter)
@@ -5216,7 +6601,7 @@ fun TabDoanhThuBaoCao(
                                     selectedCellKey = null
                                 },
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .semantics { contentDescription = "Lùi về kỳ trước" }
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
@@ -5226,6 +6611,8 @@ fun TabDoanhThuBaoCao(
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 4.dp)
                                     .clickable {
                                         refDate = todayDateStr()
                                         selectedCellKey = null
@@ -5238,12 +6625,14 @@ fun TabDoanhThuBaoCao(
                                     text = formatPeriodLabel(refDate, filter),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 16.sp,
-                                    color = SpaRosewoodDark
+                                    color = spaTitleColor(),
+                                    textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "Chạm để về hiện tại",
                                     fontSize = 11.sp,
-                                    color = SpaRosewood
+                                    color = spaAccentTextColor(),
+                                    textAlign = TextAlign.Center
                                 )
                             }
 
@@ -5253,7 +6642,7 @@ fun TabDoanhThuBaoCao(
                                     selectedCellKey = null
                                 },
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .semantics { contentDescription = "Tiến sang kỳ tiếp theo" }
                             ) {
                                 Text("Sau", fontSize = 13.sp)
@@ -5281,11 +6670,12 @@ fun TabDoanhThuBaoCao(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    val accessible = isAccessibleContrastTheme()
                     Text(
                         "TỔNG KẾT DOANH THU ($activePeriodLabel)",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
-                        color = SpaRosewoodDark
+                        color = spaTitleColor()
                     )
 
                     Row(
@@ -5293,10 +6683,30 @@ fun TabDoanhThuBaoCao(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         // Ô 1: DOANH THU THỰC NHẬN (Lãi sau khi trừ hết phí)
+                        val o1Container = if (accessible) {
+                            if (doanhThuSauTruHetPhi >= 0) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer
+                        } else {
+                            if (doanhThuSauTruHetPhi >= 0) SpaSageGreen.copy(alpha = 0.14f) else SpaDanger.copy(alpha = 0.14f)
+                        }
+                        val o1Border = if (accessible) {
+                            if (doanhThuSauTruHetPhi >= 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
+                        } else {
+                            if (doanhThuSauTruHetPhi >= 0) SpaSageGreen else SpaDanger
+                        }
+                        val o1TitleColor = if (accessible) {
+                            if (doanhThuSauTruHetPhi >= 0) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            SpaRosewoodDark
+                        }
+                        val o1ValueColor = if (accessible) {
+                            if (doanhThuSauTruHetPhi >= 0) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            if (doanhThuSauTruHetPhi >= 0) SpaSageGreen else SpaDanger
+                        }
                         Surface(
-                            color = if (doanhThuSauTruHetPhi >= 0) SpaSageGreen.copy(alpha = 0.14f) else SpaDanger.copy(alpha = 0.14f),
+                            color = o1Container,
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.5.dp, if (doanhThuSauTruHetPhi >= 0) SpaSageGreen else SpaDanger),
+                            border = BorderStroke(1.5.dp, o1Border),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { showDoanhThuDialog = true }
@@ -5312,35 +6722,41 @@ fun TabDoanhThuBaoCao(
                                     "DOANH THU (CHỦ NHẬN)",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = SpaRosewoodDark,
-                                    maxLines = 1,
-                                    softWrap = false
+                                    color = o1TitleColor,
+                                    textAlign = TextAlign.Center,
+                                    softWrap = true,
+                                    maxLines = 3
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = if (doanhThuSauTruHetPhi >= 0) "+${formatVnd(doanhThuSauTruHetPhi)}" else "-${formatVnd(-doanhThuSauTruHetPhi)}",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 18.sp,
-                                    color = if (doanhThuSauTruHetPhi >= 0) SpaSageGreen else SpaDanger,
-                                    maxLines = 1,
-                                    softWrap = false
+                                    color = o1ValueColor,
+                                    textAlign = TextAlign.Center,
+                                    softWrap = true,
+                                    maxLines = 3
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "Đã trừ hết phí • Chạm xem",
                                     fontSize = 10.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false
+                                    color = if (accessible) o1TitleColor.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    softWrap = true,
+                                    maxLines = 3
                                 )
                             }
                         }
 
                         // Ô 2: TỔNG CHI PHÍ (Gồm cả trích hoa hồng cho KTV và các chi phí vặt)
+                        val o2Container = if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDanger.copy(alpha = 0.12f)
+                        val o2Border = if (accessible) MaterialTheme.colorScheme.error else SpaDanger.copy(alpha = 0.5f)
+                        val o2TextColor = if (accessible) MaterialTheme.colorScheme.onErrorContainer else SpaDanger
                         Surface(
-                            color = SpaDanger.copy(alpha = 0.12f),
+                            color = o2Container,
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.5.dp, SpaDanger.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.5.dp, o2Border),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { showChiPhiDialog = true }
@@ -5356,26 +6772,159 @@ fun TabDoanhThuBaoCao(
                                     "TỔNG CHI PHÍ",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = SpaDanger,
-                                    maxLines = 1,
-                                    softWrap = false
+                                    color = o2TextColor,
+                                    textAlign = TextAlign.Center,
+                                    softWrap = true,
+                                    maxLines = 3
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "-${formatVnd(tongChiPhi)}",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 18.sp,
-                                    color = SpaDanger,
-                                    maxLines = 1,
-                                    softWrap = false
+                                    color = o2TextColor,
+                                    textAlign = TextAlign.Center,
+                                    softWrap = true,
+                                    maxLines = 3
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "Gồm hoa hồng & chi vặt • Chạm xem",
                                     fontSize = 10.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false
+                                    color = if (accessible) o2TextColor.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    softWrap = true,
+                                    maxLines = 3
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2b. XUẤT BÁO CÁO EXCEL / CSV & CHIA SẺ ZALO / DRIVE + TÌM KHÁCH HÀNG
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("card_export_csv_report")
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "📊 XUẤT BÁO CÁO EXCEL / CSV ($activePeriodLabel)",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        color = spaTitleColor()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                try {
+                                    val csvContent = store.taoNoiDungBaoCaoCsv(filter, refDate, selectedCellKey)
+                                    val reportDir = File(context.cacheDir, "shared_reports").apply { mkdirs() }
+                                    val fileName = "BaoCaoSpa_${todayDateStr()}.csv"
+                                    val file = File(reportDir, fileName)
+                                    file.writeText(csvContent, Charsets.UTF_8)
+                                    val fileUri = FileProvider.getUriForFile(
+                                        context,
+                                        "${BuildConfig.APPLICATION_ID}.fileprovider",
+                                        file
+                                    )
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/csv"
+                                        putExtra(Intent.EXTRA_STREAM, fileUri)
+                                        putExtra(Intent.EXTRA_SUBJECT, "Báo cáo Spa $activePeriodLabel")
+                                        putExtra(Intent.EXTRA_TEXT, "Báo cáo doanh thu & bảng lương KTV ($activePeriodLabel)")
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    val chooser = Intent.createChooser(sendIntent, "Chia sẻ báo cáo qua Zalo / Drive / Email").apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    context.startActivity(chooser)
+                                    FeedbackHelper.playSuccessConfirmFeedback(context, store.audioHapticFeedbackEnabled)
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "Không thể chia sẻ báo cáo: ${e.message}", Toast.LENGTH_LONG).show()
+                                }
+                            },
+                            colors = spaSuccessButtonColors(),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = "Chia sẻ file báo cáo Excel CSV qua Zalo, Drive hoặc Email" }
+                                .testTag("btn_share_csv_report")
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Chia sẻ CSV", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                exportCsvLauncher.launch("BaoCaoSpa_${todayDateStr()}.csv")
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = "Lưu file báo cáo Excel CSV về bộ nhớ máy" }
+                                .testTag("btn_save_csv_report")
+                        ) {
+                            Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Lưu về máy", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = customerSearchQuery,
+                        onValueChange = { customerSearchQuery = it },
+                        label = { Text("Tra cứu chi tiêu khách hàng theo tên hoặc SĐT") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        trailingIcon = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (customerSearchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { customerSearchQuery = "" },
+                                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Xóa từ khóa tìm khách")
+                                    }
+                                }
+                                VoiceInputIconButton(
+                                    contentDescription = "Nói tên hoặc SĐT khách hàng để tra cứu chi tiêu",
+                                    onResult = { spoken -> customerSearchQuery = spoken }
+                                )
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (customerSearchQuery.isNotBlank()) {
+                        if (filteredKhachStats.isEmpty()) {
+                            Text(
+                                text = gehihiSuggestionText,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            filteredKhachStats.take(4).forEach { stat ->
+                                Text(
+                                    text = "• ${stat.kh.ten} (${stat.sdtDinhDanh}): ${stat.soLuotDichVuLe} lượt lẻ, ${stat.soLuotDungGoi} lượt gói • Tổng chi ${formatVnd(stat.tongTienDaChi)}",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = spaTitleColor()
                                 )
                             }
                         }
@@ -5408,7 +6957,7 @@ fun TabDoanhThuBaoCao(
                                 text = "Ô LỊCH CHỦ QUÁN THỰC NHẬN",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp,
-                                color = SpaRosewoodDark
+                                color = spaTitleColor()
                             )
                             Text(
                                 text = if (selectedCell != null) {
@@ -5417,19 +6966,20 @@ fun TabDoanhThuBaoCao(
                                     "Chạm vào ô ngày/tháng bất kỳ để lọc chi tiết bên dưới"
                                 },
                                 fontSize = 12.sp,
-                                color = if (selectedCell != null) SpaRosewood else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (selectedCell != null) spaAccentTextColor() else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (selectedCell != null) {
                             TextButton(
                                 onClick = { selectedCellKey = null },
-                                modifier = Modifier.height(48.dp)
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Text("Xem toàn kỳ", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
 
+                    val accessible = isAccessibleContrastTheme()
                     val chunkedCells = oLichList.chunked(gridColumns)
                     chunkedCells.forEach { rowCells ->
                         Row(
@@ -5440,19 +6990,19 @@ fun TabDoanhThuBaoCao(
                                 val isSelected = selectedCellKey == cell.keyDate
                                 val hasActivity = cell.soVeDaChot > 0 || cell.tongThu > 0L || cell.tongPhiChi > 0L
                                 val netColor = when {
-                                    cell.doanhThuSauTruPhi > 0L -> SpaSageGreen
-                                    cell.doanhThuSauTruPhi < 0L -> SpaDanger
+                                    cell.doanhThuSauTruPhi > 0L -> spaSuccessTextColor()
+                                    cell.doanhThuSauTruPhi < 0L -> spaDangerTextColor()
                                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                                 }
                                 val bgColor = when {
-                                    isSelected -> SpaRosewood.copy(alpha = 0.16f)
-                                    hasActivity -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    isSelected -> if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaRosewood.copy(alpha = 0.16f)
+                                    hasActivity -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (accessible) 0.85f else 0.65f)
+                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (accessible) 0.75f else 0.45f)
                                 }
                                 val borderColor = when {
-                                    isSelected -> SpaRosewoodDark
-                                    hasActivity -> SpaChampagne
-                                    else -> Color.Transparent
+                                    isSelected -> if (accessible) MaterialTheme.colorScheme.primary else SpaRosewoodDark
+                                    hasActivity -> if (accessible) MaterialTheme.colorScheme.outline else SpaChampagne
+                                    else -> if (accessible) MaterialTheme.colorScheme.outline.copy(alpha = 0.45f) else Color.Transparent
                                 }
 
                                 Box(
@@ -5484,7 +7034,12 @@ fun TabDoanhThuBaoCao(
                                             text = cell.tieuDeO,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
-                                            color = if (isSelected) SpaRosewoodDark else MaterialTheme.colorScheme.onSurface
+                                            color = if (isSelected) {
+                                                if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                            textAlign = TextAlign.Center
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
@@ -5492,14 +7047,17 @@ fun TabDoanhThuBaoCao(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = if (gridColumns >= 4) 12.sp else 14.sp,
                                             color = netColor,
-                                            maxLines = 1,
+                                            maxLines = 2,
+                                            softWrap = true,
+                                            textAlign = TextAlign.Center,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         if (cell.soVeDaChot > 0) {
                                             Text(
                                                 text = "${cell.soVeDaChot} vé",
                                                 fontSize = 10.sp,
-                                                color = SpaRosewood
+                                                color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewood,
+                                                textAlign = TextAlign.Center
                                             )
                                         }
                                     }
@@ -5558,7 +7116,7 @@ fun TabDoanhThuBaoCao(
                                     text = "${item.nv.ten} (${item.nv.sdt})",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 16.sp,
-                                    color = SpaRosewoodDark
+                                    color = spaTitleColor()
                                 )
                                 Text(
                                     text = "Số lượt đã chốt: ${item.tongSoLuot} lượt • Tổng giờ làm: ${item.tongPhutLam} phút",
@@ -5570,7 +7128,7 @@ fun TabDoanhThuBaoCao(
                                 text = formatVnd(item.tongHoaHong),
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 17.sp,
-                                color = SpaSageGreen
+                                color = spaSuccessTextColor()
                             )
                         }
 
@@ -5589,7 +7147,7 @@ fun TabDoanhThuBaoCao(
                                         text = "Chi tiết làm dịch vụ nào & hoa hồng nhận được:",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        color = SpaRosewoodDark
+                                        color = spaTitleColor()
                                     )
                                     dichVuGroupMap.entries.forEach { (tenDv, dsLuot) ->
                                         val tongHhDv = dsLuot.sumOf { it.hoaHongKtv }
@@ -5607,7 +7165,7 @@ fun TabDoanhThuBaoCao(
                                                 text = "+${formatVnd(tongHhDv)}",
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = SpaSageGreen
+                                                color = spaSuccessTextColor()
                                             )
                                         }
                                     }
@@ -5627,11 +7185,11 @@ fun TabDoanhThuBaoCao(
 
                     Button(
                         onClick = { selectedNvIdForDetail = item.nv.id },
-                        colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                        colors = spaPrimaryButtonColors(),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .semantics {
                                 contentDescription = "Xem nhật ký từng khung giờ và gửi phiếu lương Zalo của ${item.nv.ten} trong $activePeriodLabel"
                             }
@@ -5640,7 +7198,8 @@ fun TabDoanhThuBaoCao(
                         Text(
                             "Xem từng ca làm & Gửi phiếu lương (${item.tongSoLuot} lượt)",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -5652,6 +7211,21 @@ fun TabDoanhThuBaoCao(
 
     // HỘP THOẠI CHI TIẾT DOANH THU THỰC NHẬN (KHI CHẠM VÀO Ô DOANH THU)
     if (showDoanhThuDialog) {
+        val accessible = isAccessibleContrastTheme()
+        val thuBoxBg = if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageGreen.copy(alpha = 0.12f)
+        val thuBoxText = if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else SpaSageGreen
+        val chiBoxBg = if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDanger.copy(alpha = 0.12f)
+        val chiBoxText = if (accessible) MaterialTheme.colorScheme.onErrorContainer else SpaDanger
+        val netBg = if (accessible) {
+            if (doanhThuSauTruHetPhi >= 0) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer
+        } else {
+            (if (doanhThuSauTruHetPhi >= 0) SpaSageGreen else SpaDanger).copy(alpha = 0.18f)
+        }
+        val netText = if (accessible) {
+            if (doanhThuSauTruHetPhi >= 0) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
+        } else {
+            if (doanhThuSauTruHetPhi >= 0) SpaSageGreen else SpaDanger
+        }
         AlertDialog(
             onDismissRequest = { showDoanhThuDialog = false },
             title = {
@@ -5660,7 +7234,7 @@ fun TabDoanhThuBaoCao(
                         "Chi tiết Doanh thu ($activePeriodLabel)",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = SpaRosewoodDark
+                        color = spaTitleColor()
                     )
                     Text(
                         "Khoản tiền chủ quán thực nhận sau khi trừ hết chi phí",
@@ -5675,7 +7249,7 @@ fun TabDoanhThuBaoCao(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        color = SpaSageGreen.copy(alpha = 0.12f),
+                        color = thuBoxBg,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -5684,29 +7258,29 @@ fun TabDoanhThuBaoCao(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("1. Thu vé hoàn thành (${veDaChot.size} vé):", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                Text("+${formatVnd(thuTuVeLe)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SpaSageGreen)
+                                Text("1. Thu vé hoàn thành (${veDaChot.size} vé):", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = if (accessible) thuBoxText else MaterialTheme.colorScheme.onSurface)
+                                Text("+${formatVnd(thuTuVeLe)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = thuBoxText)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("2. Thu ngoài lề / Bán gói:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                Text("+${formatVnd(thuSoQuy)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SpaSageGreen)
+                                Text("2. Thu ngoài lề / Bán gói:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = if (accessible) thuBoxText else MaterialTheme.colorScheme.onSurface)
+                                Text("+${formatVnd(thuSoQuy)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = thuBoxText)
                             }
                             HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Tổng thu gộp:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text("+${formatVnd(tongDoanhThu)}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = SpaSageGreen)
+                                Text("Tổng thu gộp:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (accessible) thuBoxText else MaterialTheme.colorScheme.onSurface)
+                                Text("+${formatVnd(tongDoanhThu)}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = thuBoxText)
                             }
                         }
                     }
 
                     Surface(
-                        color = SpaDanger.copy(alpha = 0.12f),
+                        color = chiBoxBg,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -5716,13 +7290,13 @@ fun TabDoanhThuBaoCao(
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Tổng chi phí khấu trừ:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("-${formatVnd(tongChiPhi)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SpaDanger)
+                            Text("Tổng chi phí khấu trừ:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = if (accessible) chiBoxText else MaterialTheme.colorScheme.onSurface)
+                            Text("-${formatVnd(tongChiPhi)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = chiBoxText)
                         }
                     }
 
                     Surface(
-                        color = (if (doanhThuSauTruHetPhi >= 0) SpaSageGreen else SpaDanger).copy(alpha = 0.18f),
+                        color = netBg,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -5733,12 +7307,12 @@ fun TabDoanhThuBaoCao(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("THỰC NHẬN:", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = SpaRosewoodDark)
+                            Text("THỰC NHẬN:", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = if (accessible) netText else SpaRosewoodDark)
                             Text(
                                 if (doanhThuSauTruHetPhi >= 0) "+${formatVnd(doanhThuSauTruHetPhi)}" else "-${formatVnd(-doanhThuSauTruHetPhi)}",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 17.sp,
-                                color = if (doanhThuSauTruHetPhi >= 0) SpaSageGreen else SpaDanger
+                                color = netText
                             )
                         }
                     }
@@ -5747,7 +7321,7 @@ fun TabDoanhThuBaoCao(
             confirmButton = {
                 TextButton(
                     onClick = { showDoanhThuDialog = false },
-                    modifier = Modifier.height(48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Đóng", fontWeight = FontWeight.Bold)
                 }
@@ -5757,6 +7331,9 @@ fun TabDoanhThuBaoCao(
 
     // HỘP THOẠI CHI TIẾT TỔNG CHI PHÍ (KHI CHẠM VÀO Ô CHI PHÍ)
     if (showChiPhiDialog) {
+        val accessible = isAccessibleContrastTheme()
+        val chiBoxBg = if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDanger.copy(alpha = 0.12f)
+        val chiBoxText = if (accessible) MaterialTheme.colorScheme.onErrorContainer else SpaDanger
         AlertDialog(
             onDismissRequest = { showChiPhiDialog = false },
             title = {
@@ -5765,7 +7342,7 @@ fun TabDoanhThuBaoCao(
                         "Chi tiết Tổng chi phí ($activePeriodLabel)",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = SpaDanger
+                        color = spaDangerTextColor()
                     )
                     Text(
                         "Bao gồm hoa hồng KTV và mọi khoản chi ngoài lề",
@@ -5780,7 +7357,7 @@ fun TabDoanhThuBaoCao(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        color = SpaDanger.copy(alpha = 0.12f),
+                        color = chiBoxBg,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -5789,15 +7366,15 @@ fun TabDoanhThuBaoCao(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("1. Hoa hồng trả KTV:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                Text("-${formatVnd(tongHoaHongTatCaKtv)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SpaDanger)
+                                Text("1. Hoa hồng trả KTV:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = if (accessible) chiBoxText else MaterialTheme.colorScheme.onSurface)
+                                Text("-${formatVnd(tongHoaHongTatCaKtv)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = chiBoxText)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("2. Chi khác / Chi ngoài lề:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                Text("-${formatVnd(chiKhacNgoaiKtv)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SpaDanger)
+                                Text("2. Chi khác / Chi ngoài lề:", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = if (accessible) chiBoxText else MaterialTheme.colorScheme.onSurface)
+                                Text("-${formatVnd(chiKhacNgoaiKtv)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = chiBoxText)
                             }
                             HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
                             Row(
@@ -5805,8 +7382,8 @@ fun TabDoanhThuBaoCao(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("TỔNG CHI:", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = SpaDanger)
-                                Text("-${formatVnd(tongChiPhi)}", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = SpaDanger)
+                                Text("TỔNG CHI:", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = chiBoxText)
+                                Text("-${formatVnd(tongChiPhi)}", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = chiBoxText)
                             }
                         }
                     }
@@ -5815,7 +7392,7 @@ fun TabDoanhThuBaoCao(
             confirmButton = {
                 TextButton(
                     onClick = { showChiPhiDialog = false },
-                    modifier = Modifier.height(48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Đóng", fontWeight = FontWeight.Bold)
                 }
@@ -5826,6 +7403,11 @@ fun TabDoanhThuBaoCao(
     // CỬA SỔ HỘP THOẠI CHI TIẾT 3 MỤC: SỐ VÉ, SỐ TIỀN THU, SỐ TIỀN CHI KHI BẤM VÀO Ô LỊCH
     cellDialogItem?.let { cell ->
         val cellNet = cell.doanhThuSauTruPhi
+        val accessible = isAccessibleContrastTheme()
+        val cellThuBg = if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageGreen.copy(alpha = 0.12f)
+        val cellThuText = if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else SpaSageGreen
+        val cellChiBg = if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDanger.copy(alpha = 0.12f)
+        val cellChiText = if (accessible) MaterialTheme.colorScheme.onErrorContainer else SpaDanger
         AlertDialog(
             onDismissRequest = { cellDialogItem = null },
             title = {
@@ -5861,13 +7443,13 @@ fun TabDoanhThuBaoCao(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("1. Số vé hoàn thành:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("${cell.soVeDaChot} vé", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = SpaRosewoodDark)
+                            Text("${cell.soVeDaChot} vé", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = spaTitleColor())
                         }
                     }
 
                     // MỤC 2: SỐ TIỀN THU
                     Surface(
-                        color = SpaSageGreen.copy(alpha = 0.12f),
+                        color = cellThuBg,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -5878,14 +7460,14 @@ fun TabDoanhThuBaoCao(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("2. Số tiền thu:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("+${formatVnd(cell.tongThu)}", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = SpaSageGreen)
+                            Text("2. Số tiền thu:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (accessible) cellThuText else MaterialTheme.colorScheme.onSurface)
+                            Text("+${formatVnd(cell.tongThu)}", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = cellThuText)
                         }
                     }
 
                     // MỤC 3: SỐ TIỀN CHI
                     Surface(
-                        color = SpaDanger.copy(alpha = 0.12f),
+                        color = cellChiBg,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -5896,8 +7478,8 @@ fun TabDoanhThuBaoCao(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("3. Số tiền chi:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("-${formatVnd(cell.tongPhiChi)}", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = SpaDanger)
+                            Text("3. Số tiền chi:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (accessible) cellChiText else MaterialTheme.colorScheme.onSurface)
+                            Text("-${formatVnd(cell.tongPhiChi)}", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = cellChiText)
                         }
                     }
 
@@ -5913,7 +7495,7 @@ fun TabDoanhThuBaoCao(
                             text = formatVnd(cellNet),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 17.sp,
-                            color = if (cellNet >= 0) SpaSageGreen else SpaDanger
+                            color = if (cellNet >= 0) spaSuccessTextColor() else spaDangerTextColor()
                         )
                     }
                 }
@@ -5921,7 +7503,8 @@ fun TabDoanhThuBaoCao(
             confirmButton = {
                 Button(
                     onClick = { cellDialogItem = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Đóng")
                 }
@@ -5944,7 +7527,7 @@ fun TabDoanhThuBaoCao(
                     Text(
                         "$activePeriodLabel • ${detail.tongSoLuot} lượt • Hoa hồng: ${formatVnd(detail.tongHoaHong)}",
                         fontSize = 13.sp,
-                        color = SpaSageGreen,
+                        color = spaSuccessTextColor(),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -5982,13 +7565,13 @@ fun TabDoanhThuBaoCao(
                                             "Lượt #${index + 1} • ${luotItem.ngay}",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
-                                            color = SpaRosewoodDark
+                                            color = spaTitleColor()
                                         )
                                         Text(
                                             "+${formatVnd(luotItem.hoaHongKtv)}",
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 15.sp,
-                                            color = SpaSageGreen
+                                            color = spaSuccessTextColor()
                                         )
                                     }
                                     Text(
@@ -6027,15 +7610,16 @@ fun TabDoanhThuBaoCao(
                         }.trim()
                         sharePlainText(context, "Phiếu lương ${detail.nv.ten}", phieuLuong)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Gửi phiếu lương Zalo")
+                    Text("Gửi phiếu lương Zalo", textAlign = TextAlign.Center)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { selectedNvIdForDetail = null }) { Text("Đóng") }
+                TextButton(onClick = { selectedNvIdForDetail = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Đóng") }
             }
         )
     }
@@ -6106,6 +7690,42 @@ fun TabQuyenHanAdmin(
         }
     }
 
+    val isAdminUser = store.currentUser.isAdmin()
+    if (!isAdminUser) {
+        val current = store.currentUser
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Tài khoản: ${current?.hoTen ?: "Nhân viên"}",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp
+                        )
+                        Text(
+                            text = "SĐT đăng nhập: ${current?.username.orEmpty()} • Vai trò: Nhân viên",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            item {
+                AccessibilitySettingsCard(store = store)
+            }
+            item { Spacer(modifier = Modifier.height(72.dp)) }
+        }
+        return
+    }
+
     val isDevUser = store.currentUser.isDev()
     val subTabTitles = if (isDevUser) {
         listOf("Tài khoản NV", "Chủ cơ sở (Admin)", "Sao lưu dữ liệu", "👑 Dev Console")
@@ -6117,7 +7737,7 @@ fun TabQuyenHanAdmin(
         ScrollableTabRow(
             selectedTabIndex = adminSubTab.coerceIn(0, subTabTitles.lastIndex),
             containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = SpaRosewoodDark,
+            contentColor = spaTitleColor(),
             edgePadding = 12.dp
         ) {
             subTabTitles.forEachIndexed { idx, title ->
@@ -6129,8 +7749,9 @@ fun TabQuyenHanAdmin(
                             text = title,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            maxLines = 1,
-                            softWrap = false
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center
                         )
                     },
                     modifier = Modifier.testTag("admin_subtab_$idx")
@@ -6152,9 +7773,15 @@ fun TabQuyenHanAdmin(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
+                        AccessibilitySettingsCard(store = store)
+                    }
+
+                    item {
+                        val accessible = isAccessibleContrastTheme()
                         Card(
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            border = if (accessible) spaCardBorder() else null,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -6165,20 +7792,20 @@ fun TabQuyenHanAdmin(
                                     "Trung tâm Quyền hạn & Tài khoản Nhân viên",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 16.sp,
-                                    color = SpaRosewoodDark
+                                    color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
                                 )
                                 Text(
                                     "Chỉ Admin mới tạo được tài khoản nhân viên mới, sửa hộ số điện thoại/mật khẩu, cấp quyền xem/sửa từng mục hoặc cấp quyền ngang bằng Admin và thu hồi bất cứ lúc nào.",
                                     fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Button(
                                     onClick = { showCreateAccountDialog = true },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                    colors = spaPrimaryButtonColors(),
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(50.dp)
+                                        .heightIn(min = 50.dp)
                                         .semantics {
                                             contentDescription = "Tạo tài khoản nhân viên mới bằng số điện thoại và mật khẩu"
                                         }
@@ -6186,17 +7813,18 @@ fun TabQuyenHanAdmin(
                                 ) {
                                     Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("+ Tạo Tài khoản Nhân viên Mới", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("+ Tạo Tài khoản Nhân viên Mới", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                                 }
                             }
                         }
                     }
 
                     item {
+                        val accessible = isAccessibleContrastTheme()
                         Card(
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, SpaSageGreen.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.outline else SpaSageGreen.copy(alpha = 0.5f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -6207,7 +7835,7 @@ fun TabQuyenHanAdmin(
                                     "📲 Bộ cài đặt APK & Chia sẻ nhanh cho máy Nhân viên",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp,
-                                    color = SpaSageGreen
+                                    color = spaSuccessTextColor()
                                 )
                                 Text(
                                     "• Khi tải file ZIP từ AI Studio về điện thoại: Giải nén ra là có sẵn file KhiemThiViet-CaiDat.apk ngay ở thư mục gốc và trong thư mục CAI_DAT_APK (chạm vào là cài ngay, KHÔNG cần dùng Code Assist).\n" +
@@ -6221,11 +7849,11 @@ fun TabQuyenHanAdmin(
                                 ) {
                                     Button(
                                         onClick = { shareInstalledApkFile(context) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen),
+                                        colors = spaSuccessButtonColors(),
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .semantics {
                                                 contentDescription = "Gửi trực tiếp file cài đặt APK Khiếm Thị Việt đang cài trên máy này sang máy nhân viên qua Zalo hoặc Quick Share"
                                             }
@@ -6233,20 +7861,21 @@ fun TabQuyenHanAdmin(
                                     ) {
                                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Gửi file APK cài đặt", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("Gửi file APK cài đặt", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
                                     }
 
                                     OutlinedButton(
                                         onClick = { showApkInstallGuideDialog = true },
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier
-                                            .height(48.dp)
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
                                             .semantics {
                                                 contentDescription = "Xem hướng dẫn chi tiết cách cài APK từ file ZIP không cần Code Assist và 3 bước đăng nhập trên máy nhân viên"
                                             }
                                             .testTag("btn_open_apk_guide")
                                     ) {
-                                        Text("Hướng dẫn cài ZIP", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("Hướng dẫn cài ZIP", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
                                     }
                                 }
                             }
@@ -6286,16 +7915,17 @@ fun TabQuyenHanAdmin(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                                val accessible = isAccessibleContrastTheme()
                                                 Text(
                                                     text = tk.hoTen,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 17.sp,
-                                                    color = SpaRosewoodDark
+                                                    color = spaTitleColor()
                                                 )
                                                 if (isTkAdmin) {
                                                     Spacer(modifier = Modifier.width(8.dp))
                                                     Surface(
-                                                        color = SpaChampagne,
+                                                        color = if (accessible) MaterialTheme.colorScheme.secondary else SpaChampagne,
                                                         shape = RoundedCornerShape(6.dp),
                                                         modifier = Modifier.semantics {
                                                             contentDescription = "Được cấp quyền Admin"
@@ -6303,7 +7933,7 @@ fun TabQuyenHanAdmin(
                                                     ) {
                                                         Text(
                                                             text = "Admin",
-                                                            color = Color.White,
+                                                            color = if (accessible) MaterialTheme.colorScheme.onSecondary else Color.White,
                                                             fontSize = 11.sp,
                                                             fontWeight = FontWeight.Bold,
                                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -6318,14 +7948,14 @@ fun TabQuyenHanAdmin(
                                             text = "SĐT đăng nhập: ${tk.username} • Mật khẩu: $passText",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
-                                            color = SpaRosewood
+                                            color = spaAccentTextColor()
                                         )
                                         if (tk.email.isNotBlank()) {
                                             Text(
                                                 text = "Gmail đồng bộ gắn kèm: ${tk.email}",
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 13.sp,
-                                                color = SpaSageGreen
+                                                color = spaSuccessTextColor()
                                             )
                                         }
                                         if (linkedNv != null) {
@@ -6347,16 +7977,17 @@ fun TabQuyenHanAdmin(
                                         OutlinedButton(
                                             onClick = { tkBeingEdited = tk },
                                             shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .semantics {
                                                     contentDescription = "Sửa hộ tên, số điện thoại đăng nhập và mật khẩu cho ${tk.hoTen}"
                                                 }
                                         ) {
                                             Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Sửa SĐT / MK", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                            Text("Sửa SĐT / MK", fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
                                         }
 
                                         OutlinedButton(
@@ -6368,16 +7999,17 @@ fun TabQuyenHanAdmin(
                                                 sharePlainText(context, "Tài khoản ${tk.hoTen}", info)
                                             },
                                             shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .semantics {
                                                     contentDescription = "Sao chép và gửi số điện thoại đăng nhập kèm mật khẩu cho nhân viên ${tk.hoTen}"
                                                 }
                                         ) {
                                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Gửi TK / MK", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                            Text("Gửi TK / MK", fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
                                         }
 
                                         IconButton(
@@ -6388,7 +8020,7 @@ fun TabQuyenHanAdmin(
                                                     contentDescription = "Xóa tài khoản và nhân viên ${tk.hoTen}"
                                                 }
                                         ) {
-                                            Icon(Icons.Default.Delete, contentDescription = null, tint = SpaDanger)
+                                            Icon(Icons.Default.Delete, contentDescription = null, tint = spaDangerTextColor())
                                         }
                                     }
 
@@ -6407,7 +8039,7 @@ fun TabQuyenHanAdmin(
                                                 text = if (isTkAdmin) "Đang có quyền ngang bằng Admin" else "Cấp quyền ngang bằng Admin",
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp,
-                                                color = SpaRosewood
+                                                color = spaAccentTextColor()
                                             )
                                             Text(
                                                 text = "Gạt bật để gắn mác Admin (toàn quyền), gạt tắt để thu hồi về Nhân viên thường bất cứ lúc nào",
@@ -6540,7 +8172,7 @@ fun TabQuyenHanAdmin(
                                     "Chỉnh sửa Tài khoản Admin Gốc",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 18.sp,
-                                    color = SpaRosewoodDark
+                                    color = spaTitleColor()
                                 )
                                 Text(
                                     "Admin có toàn quyền đổi số điện thoại đăng nhập, mật khẩu và tài khoản Google (Gmail) liên kết của chính mình tại đây. Khi đổi sang Gmail mới, 100% dữ liệu tiệm trên Đám mây vẫn được giữ nguyên.",
@@ -6611,25 +8243,31 @@ fun TabQuyenHanAdmin(
                                             ).show()
                                         }
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                    colors = spaPrimaryButtonColors(),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(52.dp)
+                                        .heightIn(min = 52.dp)
                                         .semantics {
                                             contentDescription = "Lưu thay đổi tên đăng nhập, Gmail và mật khẩu của tài khoản Admin"
                                         }
                                         .testTag("btn_save_admin_credentials")
                                 ) {
-                                    Text("LƯU THÔNG TIN TÀI KHOẢN ADMIN", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text("LƯU THÔNG TIN TÀI KHOẢN ADMIN", fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                                 }
                             }
                         }
 
+                        val accessible = isAccessibleContrastTheme()
                         Card(
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = SpaSageGreen.copy(alpha = 0.09f)),
-                            border = BorderStroke(1.dp, SpaSageGreen.copy(alpha = 0.35f)),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageGreen.copy(alpha = 0.09f)
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen.copy(alpha = 0.35f)
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -6640,7 +8278,7 @@ fun TabQuyenHanAdmin(
                                     "☁️ Đổi Tài Khoản Google (Gmail) Đám Mây Của Admin",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp,
-                                    color = SpaSageGreen
+                                    color = if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else SpaSageGreen
                                 )
                                 Text(
                                     if (store.isCloudConnected) {
@@ -6651,7 +8289,7 @@ fun TabQuyenHanAdmin(
                                         "Hiện chưa kết nối Gmail Đám mây trên máy này. Bấm nút bên dưới để chọn tài khoản Google (Gmail) của Admin."
                                     },
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
 
                                 Button(
@@ -6691,11 +8329,11 @@ fun TabQuyenHanAdmin(
                                             }
                                         }
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen),
+                                    colors = spaSuccessButtonColors(),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(50.dp)
+                                        .heightIn(min = 50.dp)
                                         .semantics {
                                             contentDescription = "Chọn và đổi sang tài khoản Google Gmail khác cho Admin"
                                         }
@@ -6704,7 +8342,8 @@ fun TabQuyenHanAdmin(
                                     Text(
                                         if (switchingGoogle) "ĐANG MỞ BẢNG CHỌN GMAIL..." else "🔁 CHỌN / ĐỔI TÀI KHOẢN GOOGLE (GMAIL) KHÁC",
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.sp
+                                        fontSize = 13.sp,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -6714,7 +8353,7 @@ fun TabQuyenHanAdmin(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                            border = BorderStroke(1.dp, Color(0xFF0277BD).copy(alpha = 0.35f)),
+                            border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.outline else Color(0xFF0277BD).copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -6722,17 +8361,17 @@ fun TabQuyenHanAdmin(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = Color(0xFF0277BD))
+                                    Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = spaInfoTextColor())
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         "💳 Cấu Hình Ngân Hàng Nhận Tiền VietQR",
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 15.sp,
-                                        color = Color(0xFF0277BD)
+                                        color = spaInfoTextColor()
                                     )
                                 }
                                 Text(
-                                    "Dùng để tự động tạo mã VietQR Napas 247 khi thu tiền vé hoặc gia hạn gói cước, KTV khiếm thị không cần tính tiền hay đọc số tài khoản thủ công.",
+                                    "Giúp mọi lễ tân và kỹ thuật viên tạo mã chuyển khoản VietQR Napas 247 chính xác nhanh chóng khi thu tiền vé hoặc gia hạn gói cước.",
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -6771,15 +8410,15 @@ fun TabQuyenHanAdmin(
                                         store.capNhatThongTinNganHang(bankCodeInput, stkInput, chuTkInput)
                                         Toast.makeText(context, "Đã lưu cấu hình tài khoản ngân hàng thành công!", Toast.LENGTH_SHORT).show()
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD)),
+                                    colors = if (accessible) spaPrimaryButtonColors() else ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD), contentColor = Color.White),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(50.dp)
+                                        .heightIn(min = 50.dp)
                                 ) {
                                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("LƯU CẤU HÌNH NGÂN HÀNG VIETQR", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("LƯU CẤU HÌNH NGÂN HÀNG VIETQR", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
                                 }
                             }
                         }
@@ -6797,7 +8436,7 @@ fun TabQuyenHanAdmin(
                         Card(
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.8f)),
+                            border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.outline else SpaChampagne.copy(alpha = 0.8f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .semantics(mergeDescendants = true) {
@@ -6816,29 +8455,44 @@ fun TabQuyenHanAdmin(
                                     Icon(
                                         Icons.Default.Key,
                                         contentDescription = null,
-                                        tint = SpaChampagne,
+                                        tint = if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
                                         "CẤU HÌNH KHÓA TRÍ TUỆ NHÂN TẠO (GEMINI API KEY)",
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = SpaChampagne,
+                                        color = if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne,
                                         fontSize = 14.sp
                                     )
                                 }
                                 Text(
-                                    "Cấu hình Gemini API Key cá nhân để trợ lý Gehihi kết nối mô hình Google Gemini 1.5 Flash trực tuyến, hỗ trợ hỏi đáp kiến thức spa chuyên sâu, dịch thuật đa ngôn ngữ và phân tích dữ liệu tổng thể.",
+                                    "Cấu hình Gemini API Key cá nhân để trợ lý Gehihi kết nối mô hình Google Gemini (gemini-2.5-flash) trực tuyến, hỗ trợ hỏi đáp kiến thức spa chuyên sâu, dịch thuật đa ngôn ngữ và phân tích dữ liệu tổng thể.",
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Surface(
-                                    color = if (hasGeminiKey) Color(0xFF1B3B24) else Color(0xFF282A2C),
+                                    color = if (accessible) {
+                                        if (hasGeminiKey) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                                    } else {
+                                        if (hasGeminiKey) Color(0xFF1B3B24) else Color(0xFF282A2C)
+                                    },
                                     shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, if (hasGeminiKey) Color(0xFF81C995) else Color(0xFF444746))
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (accessible) {
+                                            if (hasGeminiKey) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline
+                                        } else {
+                                            if (hasGeminiKey) Color(0xFF81C995) else Color(0xFF444746)
+                                        }
+                                    )
                                 ) {
                                     Text(
                                         text = if (hasGeminiKey) "✨ Trạng thái: Gemini AI Trực Tuyến (${store.layGeminiApiKey().take(6)}...)" else "🟢 Trạng thái: Ngoại tuyến (Đọc dữ liệu tiệm 100%)",
-                                        color = if (hasGeminiKey) Color(0xFF81C995) else Color(0xFFC4C7C5),
+                                        color = if (accessible) {
+                                            if (hasGeminiKey) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            if (hasGeminiKey) Color(0xFF81C995) else Color(0xFFC4C7C5)
+                                        },
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -6852,20 +8506,26 @@ fun TabQuyenHanAdmin(
                                             showKeyConfigInSubtab = true
                                         }
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewoodDark),
+                                    colors = spaDarkButtonColors(),
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("btn_open_key_config_subtab1")
                                 ) {
-                                    Icon(Icons.Default.Settings, contentDescription = null, tint = SpaChampagne, modifier = Modifier.size(16.dp))
+                                    Icon(
+                                        Icons.Default.Settings,
+                                        contentDescription = null,
+                                        tint = if (accessible) MaterialTheme.colorScheme.onPrimary else SpaChampagne,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         "CÀI ĐẶT / ĐỔI GEMINI API KEY",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = Color.White
+                                        color = if (accessible) MaterialTheme.colorScheme.onPrimary else Color.White,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -6874,8 +8534,8 @@ fun TabQuyenHanAdmin(
                         if (store.currentUser.isAdmin()) {
                             Card(
                                 shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
-                                border = BorderStroke(1.5.dp, SpaDanger.copy(alpha = 0.7f)),
+                                colors = CardDefaults.cardColors(containerColor = spaDangerSurfaceColor()),
+                                border = BorderStroke(1.5.dp, if (accessible) MaterialTheme.colorScheme.error else SpaDanger.copy(alpha = 0.7f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -6885,13 +8545,13 @@ fun TabQuyenHanAdmin(
                                     Text(
                                         "🗑️ VÙNG NGUY HIỂM: XÓA TẤT CẢ DỮ LIỆU APP (CHỈ ADMIN)",
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = SpaDanger,
+                                        color = spaDangerOnSurfaceColor(),
                                         fontSize = 15.sp
                                     )
                                     Text(
                                         "Xóa sạch toàn bộ dữ liệu trên cả máy và Cloud (Vé, Gói liệu trình, Khách hàng, KTV, Dịch vụ, Sổ quỹ, Lịch sử AI), chỉ giữ lại duy nhất tài khoản Admin đang đăng nhập. Yêu cầu mật khẩu Admin và xác nhận lại 3 lần.",
                                         fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (accessible) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Button(
                                         onClick = {
@@ -6899,11 +8559,11 @@ fun TabQuyenHanAdmin(
                                             wipeErrorMsg = null
                                             wipeStep = 1
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = SpaDanger),
+                                        colors = spaDangerButtonColors(),
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("btn_wipe_all_app_data_subtab1")
                                     ) {
                                         Icon(Icons.Default.Delete, contentDescription = null)
@@ -6911,7 +8571,8 @@ fun TabQuyenHanAdmin(
                                         Text(
                                             "XÓA TẤT CẢ DỮ LIỆU ỨNG DỤNG (XÁC NHẬN 3 LẦN)",
                                             fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 13.sp
+                                            fontSize = 13.sp,
+                                            textAlign = TextAlign.Center
                                         )
                                     }
                                 }
@@ -6931,26 +8592,32 @@ fun TabQuyenHanAdmin(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    val accessible = isAccessibleContrastTheme()
                     // R2. Nút & Hộp thoại trợ giúp TalkBack về Cơ chế sao lưu 1 tuần & Zalo
                     Button(
                         onClick = { showTalkBackBackupDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = SpaRosewoodDark),
+                        colors = spaDarkButtonColors(),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .semantics {
                                 contentDescription = "Hướng dẫn trợ năng TalkBack về cơ chế tự động sao lưu dữ liệu một tuần ra thư mục Documents và chia sẻ Zalo"
                             }
                             .testTag("btn_talkback_backup_help")
                     ) {
-                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color.White)
+                        Icon(
+                            Icons.Default.VolumeUp,
+                            contentDescription = null,
+                            tint = if (accessible) MaterialTheme.colorScheme.onPrimary else Color.White
+                        )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "📢 HƯỚNG DẪN TALKBACK: SAO LƯU HÀNG TUẦN & ZALO",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = Color.White
+                            color = if (accessible) MaterialTheme.colorScheme.onPrimary else Color.White,
+                            textAlign = TextAlign.Center
                         )
                     }
 
@@ -6962,7 +8629,7 @@ fun TabQuyenHanAdmin(
                                     "📢 Hướng Dẫn TalkBack: Cơ Chế Sao Lưu Định Kỳ & Zalo",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
-                                    color = SpaRosewoodDark
+                                    color = spaTitleColor()
                                 )
                             },
                             text = {
@@ -6983,7 +8650,7 @@ fun TabQuyenHanAdmin(
                                         "1. Tự động sao lưu định kỳ 1 tuần:",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
-                                        color = SpaRosewood
+                                        color = spaAccentTextColor()
                                     )
                                     Text(
                                         "Hệ thống Khiếm Thị Việt tự động tạo bản sao lưu toàn bộ cơ sở vào thư mục Documents của điện thoại mỗi tuần 1 lần. File sao lưu định dạng .json chứa đầy đủ: Khách hàng, Nhân viên, Dịch vụ, Vé làm, Sổ quỹ và Ký ức Gehihi.",
@@ -6994,7 +8661,7 @@ fun TabQuyenHanAdmin(
                                         "2. Chia sẻ file sao lưu qua Zalo:",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
-                                        color = SpaRosewood
+                                        color = spaAccentTextColor()
                                     )
                                     Text(
                                         "Ứng dụng mở sẵn Intent chia sẻ hệ thống để Chủ Spa gửi file sao lưu vào mục 'Cloud của tôi' trên Zalo để lưu trữ vĩnh viễn trên đám mây an toàn.",
@@ -7005,7 +8672,7 @@ fun TabQuyenHanAdmin(
                                         "3. Khôi phục nhanh chóng khi đổi máy:",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
-                                        color = SpaRosewood
+                                        color = spaAccentTextColor()
                                     )
                                     Text(
                                         "Khi đổi điện thoại mới hoặc cài lại ứng dụng, chỉ cần tải file từ Zalo về máy và nhấn 'Nhập dữ liệu từ File Backup' để khôi phục 100% dữ liệu chỉ sau vài giây.",
@@ -7017,7 +8684,8 @@ fun TabQuyenHanAdmin(
                             confirmButton = {
                                 Button(
                                     onClick = { showTalkBackBackupDialog = false },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
+                                    colors = spaPrimaryButtonColors(),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Text("Đã hiểu")
                                 }
@@ -7028,6 +8696,7 @@ fun TabQuyenHanAdmin(
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        border = if (accessible) spaCardBorder() else null,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -7038,26 +8707,26 @@ fun TabQuyenHanAdmin(
                                 "☁️ Bảo Vệ Đám Mây Tự Động & Backup Thủ Công",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 17.sp,
-                                color = SpaRosewoodDark
+                                color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
                             )
                             Text(
                                 "• An toàn khi lỡ xóa App: Toàn bộ dữ liệu của quán luôn được tự động lưu trên Đám mây Google. Nếu lỡ xóa app hoặc đổi máy mà quên xuất file Backup thủ công, chỉ cần cài lại APK và đăng nhập Google là dữ liệu tự động khôi phục 100%!\n" +
                                     "• Tự động chống tràn 1MB Firestore: Máy chính lưu tới 50.000 sự kiện & 20.000 tin nhắn của gehihi; khi đồng bộ lên Đám mây, hệ thống có bộ lọc thông minh tự giữ gói dữ liệu dưới 750KB (không bao giờ chạm trần 1MB của Firestore), ưu tiên giữ 100% Vé, Sổ quỹ, Bảng lương, Khách hàng, Gói dịch vụ & các ký ức quan trọng nhất.\n" +
                                     "• Ngoài ra vẫn hỗ trợ xuất/nhập file .json thủ công (kể cả file menu_mới_nhất_2.json từ app cũ).",
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 "Dữ liệu hiện có: ${store.dvs.size} dịch vụ • ${store.gois.size} gói • ${store.khs.size} khách • ${store.nvs.size} KTV • ${store.luots.size} vé • ${store.tcs.size} sổ quỹ",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = SpaRosewood
+                                color = if (accessible) MaterialTheme.colorScheme.primary else SpaRosewood
                             )
                             Text(
                                 text = "Trạng thái đám mây: ${store.cloudSyncStatus}",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
-                                color = if (store.isCloudConnected) SpaSageGreen else SpaDanger
+                                color = if (store.isCloudConnected) spaSuccessTextColor() else spaDangerTextColor()
                             )
                             if (store.isCloudConnected) {
                                 Row(
@@ -7071,14 +8740,14 @@ fun TabQuyenHanAdmin(
                                                 Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                             }
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen),
+                                        colors = spaSuccessButtonColors(),
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("btn_admin_cloud_restore_now")
                                     ) {
-                                        Text("Khôi phục từ Đám mây", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("Khôi phục từ Đám mây", fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
                                     }
                                     OutlinedButton(
                                         onClick = {
@@ -7092,10 +8761,10 @@ fun TabQuyenHanAdmin(
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("btn_admin_force_cloud_push")
                                     ) {
-                                        Text("Đẩy lên Đám mây", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("Đẩy lên Đám mây", fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
                                     }
                                 }
                             }
@@ -7103,7 +8772,7 @@ fun TabQuyenHanAdmin(
                                 text = "Sao lưu tự động qua Server Portal: ${if (store.lastServerBackupAt.isBlank()) "Chưa đồng bộ (hoạt động không cần Google)" else store.lastServerBackupAt}",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
-                                color = if (store.lastServerBackupAt.isNotBlank()) SpaSageGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (store.lastServerBackupAt.isNotBlank()) spaSuccessTextColor() else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -7117,14 +8786,14 @@ fun TabQuyenHanAdmin(
                                             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                         }
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                    colors = spaPrimaryButtonColors(),
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("btn_admin_server_backup_now")
                                 ) {
-                                    Text("☁️ Sao lưu lên Server", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("☁️ Sao lưu lên Server", fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -7137,10 +8806,10 @@ fun TabQuyenHanAdmin(
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("btn_admin_server_restore_now")
                                 ) {
-                                    Text("⬇️ Khôi phục Server", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("⬇️ Khôi phục Server", fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
                                 }
                             }
                             OutlinedButton(
@@ -7175,14 +8844,15 @@ fun TabQuyenHanAdmin(
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(46.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("btn_backup_switch_google_account")
                             ) {
                                 Text(
                                     "🔁 ĐỔI TÀI KHOẢN GOOGLE (GMAIL) CỦA ADMIN",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 12.sp,
-                                    color = SpaRosewoodDark
+                                    color = if (accessible) MaterialTheme.colorScheme.primary else SpaRosewoodDark,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -7200,7 +8870,7 @@ fun TabQuyenHanAdmin(
                                 text = backupStatusMsg,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = SpaSageGreen,
+                                color = spaSuccessTextColor(),
                                 modifier = Modifier.padding(14.dp)
                             )
                         }
@@ -7221,7 +8891,7 @@ fun TabQuyenHanAdmin(
                                 "1. Xuất toàn bộ dữ liệu ra File Backup (.json)",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = SpaRosewoodDark
+                                color = spaTitleColor()
                             )
                             Text(
                                 "Xuất tất cả Khách hàng, Dịch vụ, Gói liệu trình, Nhân viên, Vé phục vụ, Sổ quỹ và Tài khoản ra file JSON để lưu trữ hoặc chuyển máy.",
@@ -7234,11 +8904,11 @@ fun TabQuyenHanAdmin(
                                     val defaultFileName = "backup_khiem_thi_viet_${todayDateStr()}.json"
                                     exportBackupLauncher.launch(defaultFileName)
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                colors = spaPrimaryButtonColors(),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .semantics {
                                         contentDescription = "Xuất tất cả dữ liệu ra file JSON lưu vào bộ nhớ điện thoại"
                                     }
@@ -7246,7 +8916,7 @@ fun TabQuyenHanAdmin(
                             ) {
                                 Icon(Icons.Default.FileDownload, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("XUẤT FILE BACKUP (.JSON)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("XUẤT FILE BACKUP (.JSON)", fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                             }
 
                             Row(
@@ -7264,11 +8934,11 @@ fun TabQuyenHanAdmin(
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                 ) {
                                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Sao chép JSON", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("Sao chép JSON", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
                                 }
 
                                 OutlinedButton(
@@ -7283,11 +8953,11 @@ fun TabQuyenHanAdmin(
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                 ) {
                                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Chia sẻ Zalo / Lưu", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("Chia sẻ Zalo / Lưu", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
                                 }
                             }
                         }
@@ -7308,7 +8978,7 @@ fun TabQuyenHanAdmin(
                                 "2. Nhập dữ liệu từ File Backup (.json) cũ hoặc mới",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = SpaRosewoodDark
+                                color = spaTitleColor()
                             )
 
                             Row(
@@ -7321,7 +8991,7 @@ fun TabQuyenHanAdmin(
                                         text = if (ghiDeToanBoKhiNhap) "Chế độ: Ghi đè theo các mục có trong file" else "Chế độ: Gộp thêm vào dữ liệu hiện có",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = SpaRosewood
+                                        color = spaAccentTextColor()
                                     )
                                     Text(
                                         text = "Nếu file chỉ có Dịch vụ & Gói (như menu_mới_nhất_2.json) thì danh sách Khách hàng & Nhân viên hiện tại vẫn được giữ nguyên an toàn.",
@@ -7339,11 +9009,11 @@ fun TabQuyenHanAdmin(
                                 onClick = {
                                     importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen),
+                                colors = spaSuccessButtonColors(),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .semantics {
                                         contentDescription = "Chọn file Backup chấm json từ điện thoại để nhập toàn bộ dữ liệu vào ứng dụng"
                                     }
@@ -7351,7 +9021,7 @@ fun TabQuyenHanAdmin(
                             ) {
                                 Icon(Icons.Default.FileUpload, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("CHỌN FILE BACKUP (.JSON) ĐỂ NHẬP", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("CHỌN FILE BACKUP (.JSON) ĐỂ NHẬP", fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center)
                             }
 
                             OutlinedButton(
@@ -7363,13 +9033,14 @@ fun TabQuyenHanAdmin(
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("btn_restore_menu_moi_nhat_2")
                             ) {
                                 Text(
                                     "Khôi phục ngay 10 Dịch vụ & 3 Gói từ menu_mới_nhất_2.json",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    textAlign = TextAlign.Center
                                 )
                             }
 
@@ -7404,14 +9075,14 @@ fun TabQuyenHanAdmin(
                                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                 },
                                 enabled = pasteJsonInput.isNotBlank(),
-                                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                                colors = spaPrimaryButtonColors(),
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("btn_submit_paste_backup")
                             ) {
-                                Text("NHẬP DỮ LIỆU TỪ ĐOẠN JSON ĐÃ DÁN", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("NHẬP DỮ LIỆU TỪ ĐOẠN JSON ĐÃ DÁN", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                             }
                         }
                     }
@@ -7419,8 +9090,8 @@ fun TabQuyenHanAdmin(
                     if (store.currentUser.isAdmin()) {
                         Card(
                             shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
-                            border = BorderStroke(1.5.dp, SpaDanger.copy(alpha = 0.7f)),
+                            colors = CardDefaults.cardColors(containerColor = spaDangerSurfaceColor()),
+                            border = BorderStroke(1.5.dp, if (accessible) MaterialTheme.colorScheme.error else SpaDanger.copy(alpha = 0.7f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -7430,13 +9101,13 @@ fun TabQuyenHanAdmin(
                                 Text(
                                     "🗑️ VÙNG NGUY HIỂM: XÓA TẤT CẢ DỮ LIỆU APP (CHỈ ADMIN)",
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = SpaDanger,
+                                    color = spaDangerOnSurfaceColor(),
                                     fontSize = 15.sp
                                 )
                                 Text(
                                     "Xóa sạch toàn bộ dữ liệu trên cả máy và Cloud (Vé, Gói liệu trình, Khách hàng, KTV, Dịch vụ, Sổ quỹ, Lịch sử AI), chỉ giữ lại duy nhất tài khoản Admin đang đăng nhập. Yêu cầu mật khẩu Admin và xác nhận lại 3 lần.",
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (accessible) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Button(
                                     onClick = {
@@ -7444,11 +9115,11 @@ fun TabQuyenHanAdmin(
                                         wipeErrorMsg = null
                                         wipeStep = 1
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SpaDanger),
+                                    colors = spaDangerButtonColors(),
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("btn_wipe_all_app_data")
                                 ) {
                                     Icon(Icons.Default.Delete, contentDescription = null)
@@ -7456,7 +9127,8 @@ fun TabQuyenHanAdmin(
                                     Text(
                                         "XÓA TẤT CẢ DỮ LIỆU ỨNG DỤNG",
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 14.sp
+                                        fontSize = 14.sp,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -7483,7 +9155,7 @@ fun TabQuyenHanAdmin(
                         else -> "🚨 Xác nhận Lần Cuối (3/3): Xóa vĩnh viễn"
                     },
                     fontWeight = FontWeight.ExtraBold,
-                    color = SpaDanger,
+                    color = spaDangerTextColor(),
                     fontSize = 17.sp
                 )
             },
@@ -7526,14 +9198,14 @@ fun TabQuyenHanAdmin(
                                     "Sau khi bấm nút 'XÓA SẠCH VĨNH VIỄN (3/3)', toàn bộ dữ liệu trên máy và trên Cloud sẽ bị xóa trắng ngay lập tức (chỉ giữ lại tài khoản Admin của bạn).",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = SpaDanger
+                                color = spaDangerTextColor()
                             )
                         }
                     }
                     if (wipeErrorMsg != null) {
                         Text(
                             text = wipeErrorMsg!!,
-                            color = SpaDanger,
+                            color = spaDangerTextColor(),
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -7571,8 +9243,8 @@ fun TabQuyenHanAdmin(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaDanger),
-                    modifier = Modifier.testTag("btn_confirm_wipe_step")
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_confirm_wipe_step")
                 ) {
                     Text(
                         when (wipeStep) {
@@ -7580,14 +9252,15 @@ fun TabQuyenHanAdmin(
                             2 -> "Xác nhận Lần 2/3 ➔"
                             else -> "XÓA SẠCH VĨNH VIỄN (3/3)"
                         },
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center
                     )
                 }
             },
             dismissButton = {
                 OutlinedButton(
                     onClick = { wipeStep = 0 },
-                    modifier = Modifier.testTag("btn_cancel_wipe_step")
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_cancel_wipe_step")
                 ) {
                     Text("Hủy bỏ")
                 }
@@ -7603,7 +9276,7 @@ fun TabQuyenHanAdmin(
                     "Hướng dẫn cài APK từ file ZIP & Cài cho máy Nhân viên",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 17.sp,
-                    color = SpaRosewoodDark
+                    color = spaTitleColor()
                 )
             },
             text = {
@@ -7617,7 +9290,7 @@ fun TabQuyenHanAdmin(
                     Text(
                         "1. Vì sao không cần dùng Code Assist (module.toml)?",
                         fontWeight = FontWeight.Bold,
-                        color = SpaRosewood
+                        color = spaAccentTextColor()
                     )
                     Text(
                         "Code Assist trên điện thoại chỉ nhận cấu trúc module.toml cũ và không biên dịch được dự án chuẩn Jetpack Compose + Firebase Cloud mới. Do đó hệ thống đã biên dịch sẵn file .apk hoàn chỉnh ngay trong file ZIP cho bạn.",
@@ -7627,7 +9300,7 @@ fun TabQuyenHanAdmin(
                     Text(
                         "2. Cách cài đặt từ file ZIP trên máy chính:",
                         fontWeight = FontWeight.Bold,
-                        color = SpaRosewood
+                        color = spaAccentTextColor()
                     )
                     Text(
                         "• Bước 1: Mở ứng dụng Quản lý File (hoặc ZArchiver) trên điện thoại và giải nén file .zip vừa tải về.\n" +
@@ -7638,7 +9311,7 @@ fun TabQuyenHanAdmin(
                     Text(
                         "3. Cách cài và đồng bộ cho máy Nhân viên:",
                         fontWeight = FontWeight.Bold,
-                        color = SpaSageGreen
+                        color = spaSuccessTextColor()
                     )
                     Text(
                         "• Bước 1: Trên máy Admin, bấm nút 'Gửi file APK cài đặt' để gửi file KhiemThiViet-CaiDat.apk qua Zalo/Quick Share cho máy nhân viên cài đặt.\n" +
@@ -7654,7 +9327,8 @@ fun TabQuyenHanAdmin(
                         showApkInstallGuideDialog = false
                         shareInstalledApkFile(context)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaSageGreen)
+                    colors = spaSuccessButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -7662,7 +9336,7 @@ fun TabQuyenHanAdmin(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showApkInstallGuideDialog = false }) {
+                TextButton(onClick = { showApkInstallGuideDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Đóng")
                 }
             }
@@ -7690,7 +9364,7 @@ fun TabQuyenHanAdmin(
                     Text(
                         "Số điện thoại của nhân viên sẽ là Tên đăng nhập. Bạn có thể nhập thêm Gmail trên máy nhân viên (không bắt buộc) để khi máy nhân viên kết nối Gmail đó sẽ tự động nhận diện tài khoản ngay!",
                         fontSize = 12.sp,
-                        color = SpaSageGreen,
+                        color = spaSuccessTextColor(),
                         fontWeight = FontWeight.SemiBold
                     )
                     OutlinedTextField(
@@ -7772,11 +9446,11 @@ fun TabQuyenHanAdmin(
                             Toast.makeText(context, "Vui lòng nhập Họ tên và Số điện thoại / Tên đăng nhập!", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                    modifier = Modifier.height(48.dp)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Tạo & Đồng bộ") }
             },
-            dismissButton = { TextButton(onClick = { showCreateAccountDialog = false }) { Text("Hủy") } }
+            dismissButton = { TextButton(onClick = { showCreateAccountDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") } }
         )
     }
 
@@ -7864,11 +9538,11 @@ fun TabQuyenHanAdmin(
                             Toast.makeText(context, "Số điện thoại bị trống hoặc trùng lặp!", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                    modifier = Modifier.height(48.dp)
+                    colors = spaPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Lưu & Đồng bộ") }
             },
-            dismissButton = { TextButton(onClick = { tkBeingEdited = null }) { Text("Hủy") } }
+            dismissButton = { TextButton(onClick = { tkBeingEdited = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") } }
         )
     }
 
@@ -7887,10 +9561,11 @@ fun TabQuyenHanAdmin(
                         Toast.makeText(context, "Đã xóa tài khoản ${tk.hoTen}", Toast.LENGTH_SHORT).show()
                         tkConfirmDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaDanger)
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Xác nhận xóa") }
             },
-            dismissButton = { TextButton(onClick = { tkConfirmDelete = null }) { Text("Hủy") } }
+            dismissButton = { TextButton(onClick = { tkConfirmDelete = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Hủy") } }
         )
     }
 }
@@ -7921,10 +9596,11 @@ fun DevConsoleSubTab(store: SpaStore) {
         // Banner cảnh báo nếu Dev đang ở góc nhìn của cơ sở khác
         if (store.activeTenantOverride != null) {
             item {
+                val accessible = isAccessibleContrastTheme()
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0)),
+                    colors = CardDefaults.cardColors(containerColor = spaWarningSurfaceColor()),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFFFF9800)),
+                    border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.secondary else Color(0xFFFF9800)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -7936,13 +9612,13 @@ fun DevConsoleSubTab(store: SpaStore) {
                             Text(
                                 "👁️ Chế độ Góc nhìn Spa Đang Bật",
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFE65100),
+                                color = spaWarningOnSurfaceColor(),
                                 fontSize = 14.sp
                             )
                             Text(
                                 "Bạn đang quản lý & quan sát dữ liệu cơ sở: ${store.activeTenantOverride}",
                                 fontSize = 12.sp,
-                                color = Color(0xFF5D4037)
+                                color = if (accessible) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFF5D4037)
                             )
                         }
                         Spacer(Modifier.width(8.dp))
@@ -7951,10 +9627,11 @@ fun DevConsoleSubTab(store: SpaStore) {
                                 store.devSwitchTenantContext(null)
                                 Toast.makeText(context, "Đã quay về cơ sở mặc định", Toast.LENGTH_SHORT).show()
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100)),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            colors = if (accessible) spaSecondaryButtonColors() else ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100), contentColor = Color.White),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text("Về mặc định", fontSize = 12.sp)
+                            Text("Về mặc định", fontSize = 12.sp, textAlign = TextAlign.Center)
                         }
                     }
                 }
@@ -7963,9 +9640,10 @@ fun DevConsoleSubTab(store: SpaStore) {
 
         // Header & Thẻ thống kê
         item {
+            val accessible = isAccessibleContrastTheme()
             Card(
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (accessible) 0.9f else 0.5f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -7977,12 +9655,12 @@ fun DevConsoleSubTab(store: SpaStore) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 "👑 Developer Super Admin Console",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 16.sp,
-                                color = SpaRosewoodDark
+                                color = spaTitleColor()
                             )
                             Text(
                                 "Giám sát & Quản trị Multi-Tenant toàn hệ thống",
@@ -8010,36 +9688,42 @@ fun DevConsoleSubTab(store: SpaStore) {
                                 modifier = Modifier.padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("TỔNG CƠ SỞ", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                                Text("$totalTenants", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = SpaRosewoodDark)
+                                Text(
+                                    "TỔNG CƠ SỞ",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color.Gray,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text("$totalTenants", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = spaTitleColor())
                             }
                         }
                         // Đang hoạt động (Xanh lá)
                         Card(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
+                            colors = CardDefaults.cardColors(containerColor = spaSuccessSurfaceColor())
                         ) {
                             Column(
                                 modifier = Modifier.padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("HOẠT ĐỘNG", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
-                                Text("$activeTenantsCount", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2E7D32))
+                                Text("HOẠT ĐỘNG", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = spaSuccessOnSurfaceColor(), textAlign = TextAlign.Center)
+                                Text("$activeTenantsCount", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = spaSuccessOnSurfaceColor())
                             }
                         }
                         // Bị khóa (Đỏ)
                         Card(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))
+                            colors = CardDefaults.cardColors(containerColor = spaDangerSurfaceColor())
                         ) {
                             Column(
                                 modifier = Modifier.padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("BỊ KHÓA", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFFC62828))
-                                Text("$lockedTenantsCount", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFC62828))
+                                Text("BỊ KHÓA", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = spaDangerOnSurfaceColor(), textAlign = TextAlign.Center)
+                                Text("$lockedTenantsCount", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = spaDangerOnSurfaceColor())
                             }
                         }
                     }
@@ -8055,23 +9739,23 @@ fun DevConsoleSubTab(store: SpaStore) {
                                     Toast.makeText(context, if (ok) "Đã cập nhật danh sách cơ sở" else msg, Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Làm mới", fontSize = 13.sp)
+                            Text("Làm mới", fontSize = 13.sp, textAlign = TextAlign.Center)
                         }
 
                         Button(
                             onClick = { showCreateDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                            modifier = Modifier.weight(1.2f),
+                            colors = spaPrimaryButtonColors(),
+                            modifier = Modifier.weight(1.2f).heightIn(min = 48.dp),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Thêm cơ sở mới", fontSize = 13.sp)
+                            Text("Thêm cơ sở mới", fontSize = 13.sp, textAlign = TextAlign.Center)
                         }
                     }
                 }
@@ -8084,7 +9768,7 @@ fun DevConsoleSubTab(store: SpaStore) {
                 "Danh sách các cơ sở Spa (${store.devAllTenants.size}):",
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = SpaRosewoodDark
+                color = spaTitleColor()
             )
         }
 
@@ -8096,7 +9780,7 @@ fun DevConsoleSubTab(store: SpaStore) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(modifier = Modifier.padding(24.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("Chưa có cơ sở nào. Bấm 'Thêm cơ sở mới' để bắt đầu.", color = Color.Gray, fontSize = 13.sp)
+                        Text("Chưa có cơ sở nào. Bấm 'Thêm cơ sở mới' để bắt đầu.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     }
                 }
             }
@@ -8162,6 +9846,7 @@ fun DevConsoleSubTab(store: SpaStore) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DevTenantCard(
     tenant: TenantInfo,
@@ -8171,17 +9856,24 @@ fun DevTenantCard(
     onSwitchContext: () -> Unit
 ) {
     val isLocked = tenant.isEffectiveLocked
+    val accessible = isAccessibleContrastTheme()
+    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
     val planBadgeColor = when (tenant.planId) {
-        "PLAN_ENTERPRISE" -> Color(0xFF6A1B9A)
-        "PLAN_PRO" -> Color(0xFF0277BD)
-        "PLAN_BASIC" -> Color(0xFF00695C)
-        else -> Color(0xFF558B2F)
+        "PLAN_ENTERPRISE" -> if (accessible) MaterialTheme.colorScheme.secondary else Color(0xFF6A1B9A)
+        "PLAN_PRO" -> if (accessible) MaterialTheme.colorScheme.primary else Color(0xFF0277BD)
+        "PLAN_BASIC" -> if (accessible) MaterialTheme.colorScheme.tertiary else Color(0xFF00695C)
+        else -> if (accessible) MaterialTheme.colorScheme.onSurface else Color(0xFF558B2F)
     }
 
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = if (isCurrentActive) BorderStroke(2.dp, SpaRosewood) else if (isLocked) BorderStroke(1.dp, Color(0xFFFFCDD2)) else null,
+        border = when {
+            isCurrentActive -> BorderStroke(2.dp, if (accessible) MaterialTheme.colorScheme.primary else SpaRosewood)
+            isLocked -> BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.error else Color(0xFFFFCDD2))
+            accessible -> spaCardBorder()
+            else -> null
+        },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -8190,30 +9882,30 @@ fun DevTenantCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Hàng 1: Tên cơ sở + Badges (Gói cước & Trạng thái)
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.padding(end = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = tenant.shopName.ifBlank { tenant.tenantId },
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = SpaRosewoodDark
+                            color = spaTitleColor()
                         )
                         if (isCurrentActive) {
                             Spacer(Modifier.width(6.dp))
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = SpaRosewood.copy(alpha = 0.15f)
+                                color = if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaRosewood.copy(alpha = 0.15f)
                             ) {
                                 Text(
                                     "ĐANG XEM",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = SpaRosewood,
+                                    color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewood,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
@@ -8222,7 +9914,7 @@ fun DevTenantCard(
                     Text(
                         text = "ID: ${tenant.tenantId}",
                         fontSize = 12.sp,
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                     )
                 }
@@ -8231,7 +9923,8 @@ fun DevTenantCard(
                     // Badge Gói
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = planBadgeColor.copy(alpha = 0.15f)
+                        color = if (accessible) MaterialTheme.colorScheme.surfaceVariant else planBadgeColor.copy(alpha = 0.15f),
+                        border = if (accessible) BorderStroke(1.dp, planBadgeColor) else null
                     ) {
                         Text(
                             tenant.planId.removePrefix("PLAN_"),
@@ -8244,13 +9937,13 @@ fun DevTenantCard(
                     // Badge Trạng thái
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isLocked) Color(0xFFFFEBEE) else Color(0xFFE8F5E9)
+                        color = if (isLocked) spaDangerSurfaceColor() else spaSuccessSurfaceColor()
                     ) {
                         Text(
                             if (isLocked) "BỊ KHÓA" else "HOẠT ĐỘNG",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isLocked) Color(0xFFC62828) else Color(0xFF2E7D32),
+                            color = if (isLocked) spaDangerOnSurfaceColor() else spaSuccessOnSurfaceColor(),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -8280,7 +9973,7 @@ fun DevTenantCard(
                     text = expiresText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (tenant.subscriptionExpiresAt in 1..System.currentTimeMillis()) Color(0xFFC62828) else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (tenant.subscriptionExpiresAt in 1..System.currentTimeMillis()) spaDangerTextColor() else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -8288,34 +9981,32 @@ fun DevTenantCard(
             if (isLocked && tenant.lockedReason.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFFFF3E0),
+                    color = spaWarningSurfaceColor(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "🔒 Lý do: ${tenant.lockedReason}",
                         fontSize = 12.sp,
-                        color = Color(0xFFD84315),
+                        color = if (accessible) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFFD84315),
                         modifier = Modifier.padding(8.dp)
                     )
                 }
             }
 
-            HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
+            HorizontalDivider(color = spaDividerColor())
 
             // Hàng 3: Các nút hành động
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                // Nút Khóa / Mở Khóa
+            val lockBtn: @Composable (Modifier) -> Unit = { btnMod ->
                 Button(
                     onClick = onToggleLock,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isLocked) Color(0xFF2E7D32) else Color(0xFFC62828)
-                    ),
+                    colors = if (isLocked) {
+                        if (accessible) spaSuccessButtonColors() else ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White)
+                    } else {
+                        if (accessible) spaDangerButtonColors() else ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828), contentColor = Color.White)
+                    },
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier.weight(1f)
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = btnMod.heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = if (isLocked) Icons.Default.CheckCircle else Icons.Default.Lock,
@@ -8323,31 +10014,52 @@ fun DevTenantCard(
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text(if (isLocked) "Mở Khóa" else "Khóa App", fontSize = 12.sp)
+                    Text(if (isLocked) "Mở Khóa" else "Khóa App", fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
-
-                // Nút Gia hạn / Đổi gói
+            }
+            val extendBtn: @Composable (Modifier) -> Unit = { btnMod ->
                 OutlinedButton(
                     onClick = onOpenExtendPlan,
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier.weight(1.1f)
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = btnMod.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Gia hạn / Gói", fontSize = 12.sp)
+                    Text("Gia hạn / Gói", fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
-
-                // Nút Góc nhìn Spa
+            }
+            val switchBtn: @Composable (Modifier) -> Unit = { btnMod ->
                 OutlinedButton(
                     onClick = onSwitchContext,
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    modifier = Modifier.weight(1.1f)
+                    modifier = btnMod.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.SwitchAccount, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(if (isCurrentActive) "Thoát xem" else "Góc nhìn", fontSize = 12.sp)
+                    Text(if (isCurrentActive) "Thoát xem" else "Góc nhìn", fontSize = 12.sp, textAlign = TextAlign.Center)
+                }
+            }
+
+            if (isLargeFont) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    lockBtn(Modifier)
+                    extendBtn(Modifier)
+                    switchBtn(Modifier)
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    lockBtn(Modifier.weight(1f))
+                    extendBtn(Modifier.weight(1.1f))
+                    switchBtn(Modifier.weight(1.1f))
                 }
             }
         }
@@ -8373,7 +10085,7 @@ fun DevCreateTenantDialog(
     AlertDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
         title = {
-            Text("➕ Thêm Cơ Sở Spa Mới", fontWeight = FontWeight.Bold, color = SpaRosewoodDark)
+            Text("➕ Thêm Cơ Sở Spa Mới", fontWeight = FontWeight.Bold, color = spaTitleColor())
         },
         text = {
             Column(
@@ -8395,7 +10107,7 @@ fun DevCreateTenantDialog(
                     value = shopNameInput,
                     onValueChange = { shopNameInput = it },
                     label = { Text("Tên cơ sở Spa") },
-                    placeholder = { Text("vd: Spa Khiếm Thị Ánh Dương") },
+                    placeholder = { Text("vd: Spa Ánh Dương") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -8459,17 +10171,22 @@ fun DevCreateTenantDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
+                colors = spaPrimaryButtonColors(),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isSubmitting) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        color = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onPrimary else Color.White,
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
                 } else {
                     Text("Tạo cơ sở")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+            TextButton(onClick = onDismiss, enabled = !isSubmitting, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Hủy")
             }
         }
@@ -8498,9 +10215,9 @@ fun DevLockTenantDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFFC62828))
+                Icon(Icons.Default.Lock, contentDescription = null, tint = spaDangerTextColor())
                 Spacer(Modifier.width(8.dp))
-                Text("Khóa App Cơ Sở", fontWeight = FontWeight.Bold, color = Color(0xFFC62828))
+                Text("Khóa App Cơ Sở", fontWeight = FontWeight.Bold, color = spaDangerTextColor())
             }
         },
         text = {
@@ -8569,17 +10286,22 @@ fun DevLockTenantDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+                colors = if (isAccessibleContrastTheme()) spaDangerButtonColors() else ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828), contentColor = Color.White),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isSubmitting) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        color = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onError else Color.White,
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
                 } else {
                     Text("Xác nhận Khóa")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+            TextButton(onClick = onDismiss, enabled = !isSubmitting, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Hủy")
             }
         }
@@ -8602,7 +10324,7 @@ fun DevExtendPlanDialog(
     AlertDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
         title = {
-            Text("⏱️ Gia Hạn / Đổi Gói Dịch Vụ", fontWeight = FontWeight.Bold, color = SpaRosewoodDark)
+            Text("⏱️ Gia Hạn / Đổi Gói Dịch Vụ", fontWeight = FontWeight.Bold, color = spaTitleColor())
         },
         text = {
             Column(
@@ -8661,17 +10383,22 @@ fun DevExtendPlanDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood)
+                colors = spaPrimaryButtonColors(),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isSubmitting) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        color = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onPrimary else Color.White,
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
                 } else {
                     Text("Lưu thay đổi")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+            TextButton(onClick = onDismiss, enabled = !isSubmitting, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Hủy")
             }
         }
@@ -8748,10 +10475,16 @@ fun RichReportCardComposable(
     onNavigateTab: (Int) -> Unit,
     onSwitchPeopleSubTab: (Int) -> Unit
 ) {
+    val accessible = isAccessibleContrastTheme()
+    val cardBg = if (accessible) MaterialTheme.colorScheme.surface else Color(0xFF1E1F20)
+    val accentColor = if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne
+    val cardBorder = if (accessible) MaterialTheme.colorScheme.outline else SpaChampagne.copy(alpha = 0.6f)
+    val pillBg = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFF282A2C)
+    val pillText = if (accessible) MaterialTheme.colorScheme.onSurface else Color.White
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1F20)),
-        border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.6f)),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        border = BorderStroke(1.dp, cardBorder),
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
@@ -8772,14 +10505,14 @@ fun RichReportCardComposable(
                 Icon(
                     Icons.Default.Analytics,
                     contentDescription = null,
-                    tint = SpaChampagne,
+                    tint = accentColor,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = "TỔNG HỢP CHỈ SỐ KPI TIỆM",
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
-                    color = SpaChampagne
+                    color = accentColor
                 )
             }
 
@@ -8789,10 +10522,13 @@ fun RichReportCardComposable(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // 1. Tổng thu (Green)
+                val thuBg = if (accessible) MaterialTheme.colorScheme.tertiaryContainer else Color(0xFF1B3B24)
+                val thuBorder = if (accessible) MaterialTheme.colorScheme.tertiary else Color(0xFF81C995).copy(alpha = 0.5f)
+                val thuText = if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF81C995)
                 Surface(
-                    color = Color(0xFF1B3B24),
+                    color = thuBg,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFF81C995).copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, thuBorder),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(
@@ -8803,25 +10539,31 @@ fun RichReportCardComposable(
                             text = "Tổng Thu",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFF81C995).copy(alpha = 0.85f)
+                            color = thuText.copy(alpha = 0.9f),
+                            textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = kpi.tongThu,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF81C995),
-                            maxLines = 1,
+                            color = thuText,
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 // 2. Chi phí (Red)
+                val chiBg = if (accessible) MaterialTheme.colorScheme.errorContainer else Color(0xFF3E1B1B)
+                val chiBorder = if (accessible) MaterialTheme.colorScheme.error else Color(0xFFFF8A80).copy(alpha = 0.5f)
+                val chiText = if (accessible) MaterialTheme.colorScheme.onErrorContainer else Color(0xFFFF8A80)
                 Surface(
-                    color = Color(0xFF3E1B1B),
+                    color = chiBg,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFFFF8A80).copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, chiBorder),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(
@@ -8832,25 +10574,31 @@ fun RichReportCardComposable(
                             text = "Chi Phí",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFFFF8A80).copy(alpha = 0.85f)
+                            color = chiText.copy(alpha = 0.9f),
+                            textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = kpi.chiPhi,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFFFF8A80),
-                            maxLines = 1,
+                            color = chiText,
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 // 3. Lãi ròng (Gold / Amber)
+                val laiBg = if (accessible) MaterialTheme.colorScheme.secondaryContainer else Color(0xFF3E3215)
+                val laiBorder = if (accessible) MaterialTheme.colorScheme.secondary else Color(0xFFFFD54F).copy(alpha = 0.5f)
+                val laiText = if (accessible) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFFFFD54F)
                 Surface(
-                    color = Color(0xFF3E3215),
+                    color = laiBg,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, laiBorder),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(
@@ -8861,15 +10609,18 @@ fun RichReportCardComposable(
                             text = "Lãi Ròng",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFFFFD54F).copy(alpha = 0.85f)
+                            color = laiText.copy(alpha = 0.9f),
+                            textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = kpi.laiRong,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFFFFD54F),
-                            maxLines = 1,
+                            color = laiText,
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -8885,28 +10636,29 @@ fun RichReportCardComposable(
                 ) {
                     kpi.soVe?.let {
                         Surface(
-                            color = Color(0xFF282A2C),
+                            color = pillBg,
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
                                 text = "🎫 $it",
                                 fontSize = 11.sp,
-                                color = Color(0xFFE3E3E3),
+                                color = if (accessible) MaterialTheme.colorScheme.onSurface else Color(0xFFE3E3E3),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                     }
                     kpi.ktvSummary?.let {
                         Surface(
-                            color = Color(0xFF282A2C),
+                            color = pillBg,
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
                                 text = "👥 $it",
                                 fontSize = 11.sp,
-                                color = Color(0xFFE3E3E3),
+                                color = if (accessible) MaterialTheme.colorScheme.onSurface else Color(0xFFE3E3E3),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                maxLines = 1,
+                                maxLines = 2,
+                                softWrap = true,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -8924,31 +10676,31 @@ fun RichReportCardComposable(
             ) {
                 Surface(
                     onClick = { onNavigateTab(0) },
-                    color = Color(0xFF282A2C),
+                    color = pillBg,
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.dp, cardBorder),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .semantics { contentDescription = "Chuyển sang màn hình Mở vé" }
                         .testTag("pill_action_open_tickets")
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-                        Text("🎫 Mở vé", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("🎫 Mở vé", fontSize = 12.sp, color = pillText, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
                 Surface(
                     onClick = { onNavigateTab(3) },
-                    color = Color(0xFF282A2C),
+                    color = pillBg,
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.dp, cardBorder),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .semantics { contentDescription = "Chuyển sang màn hình Xem sổ quỹ" }
                         .testTag("pill_action_view_cashbook")
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-                        Text("📖 Xem sổ quỹ", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("📖 Xem sổ quỹ", fontSize = 12.sp, color = pillText, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -8957,31 +10709,31 @@ fun RichReportCardComposable(
                         onNavigateTab(1)
                         onSwitchPeopleSubTab(1)
                     },
-                    color = Color(0xFF282A2C),
+                    color = pillBg,
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.dp, cardBorder),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .semantics { contentDescription = "Chuyển sang màn hình Gọi nhân viên KTV" }
                         .testTag("pill_action_call_ktv")
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-                        Text("👥 Gọi KTV", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("👥 Gọi KTV", fontSize = 12.sp, color = pillText, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
                 Surface(
                     onClick = { onNavigateTab(4) },
-                    color = Color(0xFF282A2C),
+                    color = pillBg,
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.dp, cardBorder),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .semantics { contentDescription = "Chuyển sang màn hình Xem báo cáo doanh thu" }
                         .testTag("pill_action_view_reports")
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-                        Text("📊 Xem báo cáo", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("📊 Xem báo cáo", fontSize = 12.sp, color = pillText, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -9013,14 +10765,21 @@ fun AiKeyConfigDialog(
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     val isConnected = store.isGeminiConnected || store.layGeminiApiKey().isNotBlank()
 
+    val accessible = isAccessibleContrastTheme()
+    val dialogBg = if (accessible) MaterialTheme.colorScheme.surface else Color(0xFF1E1F20)
+    val dialogBorder = if (accessible) MaterialTheme.colorScheme.outline else SpaChampagne.copy(alpha = 0.6f)
+    val dialogAccent = if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne
+    val dialogText = if (accessible) MaterialTheme.colorScheme.onSurface else Color.White
+    val dialogSubText = if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFC4C7C5)
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF1E1F20),
-            border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.6f)),
+            color = dialogBg,
+            border = BorderStroke(1.dp, dialogBorder),
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .padding(vertical = 16.dp)
@@ -9042,20 +10801,21 @@ fun AiKeyConfigDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Surface(
-                            color = SpaRosewoodDark,
+                            color = if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaRosewoodDark,
                             shape = CircleShape,
-                            border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, dialogAccent.copy(alpha = 0.7f)),
                             modifier = Modifier.size(40.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.Key,
                                     contentDescription = null,
-                                    tint = SpaChampagne,
+                                    tint = dialogAccent,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -9065,12 +10825,12 @@ fun AiKeyConfigDialog(
                                 "Cài Đặt Gemini API Key",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 17.sp,
-                                color = Color.White
+                                color = dialogText
                             )
                             Text(
-                                "Kết nối AI Google Gemini (gemini-3.5-flash-lite)",
+                                "Kết nối AI Google Gemini (gemini-2.5-flash)",
                                 fontSize = 11.sp,
-                                color = Color(0xFFC4C7C5)
+                                color = dialogSubText
                             )
                         }
                     }
@@ -9081,15 +10841,26 @@ fun AiKeyConfigDialog(
                             .semantics { contentDescription = "Đóng hộp thoại cài đặt API key" }
                             .testTag("btn_close_key_config_dialog")
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = null, tint = Color.White)
+                        Icon(Icons.Default.Close, contentDescription = null, tint = dialogText)
                     }
                 }
 
                 // 2. Huy hiệu trạng thái hiện tại
                 Surface(
-                    color = if (isConnected) Color(0xFF1B3B24) else Color(0xFF282A2C),
+                    color = if (accessible) {
+                        if (isConnected) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                    } else {
+                        if (isConnected) Color(0xFF1B3B24) else Color(0xFF282A2C)
+                    },
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, if (isConnected) Color(0xFF81C995).copy(alpha = 0.6f) else Color(0xFF444746)),
+                    border = BorderStroke(
+                        1.dp,
+                        if (accessible) {
+                            if (isConnected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline
+                        } else {
+                            if (isConnected) Color(0xFF81C995).copy(alpha = 0.6f) else Color(0xFF444746)
+                        }
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .semantics(mergeDescendants = true) {
@@ -9113,7 +10884,11 @@ fun AiKeyConfigDialog(
                             } else {
                                 "Ngoại tuyến: Sẵn sàng đọc dữ liệu tiệm 100% không cần key"
                             },
-                            color = if (isConnected) Color(0xFF81C995) else Color(0xFFE3E3E3),
+                            color = if (accessible) {
+                                if (isConnected) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                if (isConnected) Color(0xFF81C995) else Color(0xFFE3E3E3)
+                            },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -9137,7 +10912,7 @@ fun AiKeyConfigDialog(
                                     onClick = { keyInput = "" },
                                     modifier = Modifier.semantics { contentDescription = "Xóa nội dung ô nhập key" }
                                 ) {
-                                    Icon(Icons.Default.Clear, contentDescription = null, tint = Color(0xFFC4C7C5))
+                                    Icon(Icons.Default.Clear, contentDescription = null, tint = dialogSubText)
                                 }
                             }
                             IconButton(
@@ -9147,18 +10922,18 @@ fun AiKeyConfigDialog(
                                 Icon(
                                     if (showKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                     contentDescription = null,
-                                    tint = SpaChampagne
+                                    tint = dialogAccent
                                 )
                             }
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = SpaChampagne,
-                        unfocusedBorderColor = Color(0xFF555555),
-                        focusedLabelColor = SpaChampagne,
-                        unfocusedLabelColor = Color(0xFF999999)
+                        focusedTextColor = dialogText,
+                        unfocusedTextColor = dialogText,
+                        focusedBorderColor = dialogAccent,
+                        unfocusedBorderColor = if (accessible) MaterialTheme.colorScheme.outline else Color(0xFF555555),
+                        focusedLabelColor = dialogAccent,
+                        unfocusedLabelColor = dialogSubText
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -9181,29 +10956,29 @@ fun AiKeyConfigDialog(
                             }
                         },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color(0xFF555555)),
+                        border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.outline else Color(0xFF555555)),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .testTag("btn_paste_gemini_key")
                     ) {
-                        Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp), tint = SpaChampagne)
+                        Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp), tint = dialogAccent)
                         Spacer(Modifier.width(6.dp))
-                        Text("Dán từ bộ nhớ", fontSize = 12.sp, color = Color.White)
+                        Text("Dán từ bộ nhớ", fontSize = 12.sp, color = dialogText, textAlign = TextAlign.Center)
                     }
 
                     OutlinedButton(
                         onClick = { keyInput = "" },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color(0xFF555555)),
+                        border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.outline else Color(0xFF555555)),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .testTag("btn_clear_text_key")
                     ) {
-                        Icon(Icons.Default.Clear, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFF8A80))
+                        Icon(Icons.Default.Clear, contentDescription = null, modifier = Modifier.size(16.dp), tint = if (accessible) MaterialTheme.colorScheme.error else Color(0xFFFF8A80))
                         Spacer(Modifier.width(6.dp))
-                        Text("Làm trống ô", fontSize = 12.sp, color = Color.White)
+                        Text("Làm trống ô", fontSize = 12.sp, color = dialogText, textAlign = TextAlign.Center)
                     }
                 }
 
@@ -9224,30 +10999,42 @@ fun AiKeyConfigDialog(
                         }
                     },
                     enabled = !isTesting,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00668B)),
+                    colors = if (accessible) spaPrimaryButtonColors() else ButtonDefaults.buttonColors(containerColor = Color(0xFF00668B), contentColor = Color.White),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("btn_test_gemini_key")
                 ) {
+                    val btnOnColor = if (accessible) MaterialTheme.colorScheme.onPrimary else Color.White
                     if (isTesting) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = btnOnColor, strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Đang kiểm tra kết nối với Google AI...", fontSize = 13.sp, color = Color.White)
+                        Text("Đang kiểm tra kết nối với Google AI...", fontSize = 13.sp, color = btnOnColor, textAlign = TextAlign.Center)
                     } else {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color(0xFFA8C7FA))
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp), tint = if (accessible) btnOnColor else Color(0xFFA8C7FA))
                         Spacer(Modifier.width(8.dp))
-                        Text("⚡ Test Kết Nối AI (200 OK)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White)
+                        Text("⚡ Test Kết Nối AI (200 OK)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = btnOnColor, textAlign = TextAlign.Center)
                     }
                 }
 
                 // Kết quả test nếu có
                 testResult?.let { (success, msg) ->
                     Surface(
-                        color = if (success) Color(0xFF1B3B24) else Color(0xFF3E1B1B),
+                        color = if (accessible) {
+                            if (success) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer
+                        } else {
+                            if (success) Color(0xFF1B3B24) else Color(0xFF3E1B1B)
+                        },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, if (success) Color(0xFF81C995) else Color(0xFFFF8A80)),
+                        border = BorderStroke(
+                            1.dp,
+                            if (accessible) {
+                                if (success) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
+                            } else {
+                                if (success) Color(0xFF81C995) else Color(0xFFFF8A80)
+                            }
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .semantics(mergeDescendants = true) {
@@ -9259,15 +11046,20 @@ fun AiKeyConfigDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            val resTextColor = if (accessible) {
+                                if (success) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                if (success) Color(0xFF81C995) else Color(0xFFFF8A80)
+                            }
                             Icon(
                                 if (success) Icons.Default.CheckCircle else Icons.Default.Close,
                                 contentDescription = null,
-                                tint = if (success) Color(0xFF81C995) else Color(0xFFFF8A80),
+                                tint = resTextColor,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = msg,
-                                color = if (success) Color(0xFF81C995) else Color(0xFFFF8A80),
+                                color = resTextColor,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -9291,18 +11083,20 @@ fun AiKeyConfigDialog(
                             Toast.makeText(context, "Đã lưu Gemini API Key thành công!", Toast.LENGTH_SHORT).show()
                             onDismiss()
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = SpaRosewoodDark),
+                        colors = spaDarkButtonColors(),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(1.3f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("btn_save_gemini_key")
                     ) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = SpaChampagne, modifier = Modifier.size(16.dp))
+                        val saveOnColor = if (accessible) MaterialTheme.colorScheme.onPrimary else Color.White
+                        Icon(Icons.Default.Check, contentDescription = null, tint = if (accessible) saveOnColor else SpaChampagne, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("💾 Lưu Khóa Vào Máy", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White)
+                        Text("💾 Lưu Khóa Vào Máy", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = saveOnColor, textAlign = TextAlign.Center)
                     }
 
+                    val clearColor = if (accessible) MaterialTheme.colorScheme.error else Color(0xFFFF8A80)
                     OutlinedButton(
                         onClick = {
                             store.xoaGeminiApiKey()
@@ -9310,23 +11104,23 @@ fun AiKeyConfigDialog(
                             testResult = null
                             Toast.makeText(context, "Đã gỡ khóa cá nhân, chuyển sang dùng ngoại tuyến 100%!", Toast.LENGTH_SHORT).show()
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A80)),
-                        border = BorderStroke(1.dp, Color(0xFFFF8A80).copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = clearColor),
+                        border = BorderStroke(1.dp, clearColor.copy(alpha = 0.7f)),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("btn_clear_gemini_key")
                     ) {
-                        Text("✕ Gỡ Khóa", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Color(0xFFFF8A80))
+                        Text("✕ Gỡ Khóa", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = clearColor, textAlign = TextAlign.Center)
                     }
                 }
 
                 // 7. Khung hướng dẫn 3 bước tiếng Việt + Nút mở Google AI Studio
                 Card(
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF282A2C)),
-                    border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.4f)),
+                    colors = CardDefaults.cardColors(containerColor = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFF282A2C)),
+                    border = BorderStroke(1.dp, dialogBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .semantics(mergeDescendants = true) {
@@ -9341,7 +11135,7 @@ fun AiKeyConfigDialog(
                             "💡 Hướng Dẫn 3 Bước Lấy Key Miễn Phí (1 Phút)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = SpaChampagne
+                            color = dialogAccent
                         )
                         Text(
                             "• Bước 1: Mở Google AI Studio bằng tài khoản Google bất kỳ.\n" +
@@ -9349,7 +11143,7 @@ fun AiKeyConfigDialog(
                             "• Bước 3: Sao chép chuỗi mã (bắt đầu bằng AIzaSy... hoặc AQ....) và dán vào ô trên, sau đó bấm \"Lưu Khóa Vào Máy\".",
                             fontSize = 12.sp,
                             lineHeight = 18.sp,
-                            color = Color(0xFFE3E3E3)
+                            color = if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFE3E3E3)
                         )
                         Button(
                             onClick = {
@@ -9361,21 +11155,23 @@ fun AiKeyConfigDialog(
                                     Toast.makeText(context, "Không thể mở trình duyệt: ${it.message}", Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = SpaChampagne.copy(alpha = 0.25f)),
-                            border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.7f)),
+                            colors = if (accessible) spaSecondaryButtonColors() else ButtonDefaults.buttonColors(containerColor = SpaChampagne.copy(alpha = 0.25f), contentColor = Color.White),
+                            border = BorderStroke(1.dp, dialogAccent),
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .testTag("btn_open_google_ai_studio")
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, tint = SpaChampagne, modifier = Modifier.size(16.dp))
+                            val studioOnColor = if (accessible) MaterialTheme.colorScheme.onSecondary else Color.White
+                            Icon(Icons.Default.Share, contentDescription = null, tint = if (accessible) studioOnColor else SpaChampagne, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 "🌐 Mở Google AI Studio để lấy Key Miễn Phí",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
-                                color = Color.White
+                                color = studioOnColor,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -9389,6 +11185,7 @@ fun AiKeyConfigDialog(
 // DIALOG TRỢ LÝ AI "GEHIHI" — ĐIỀU KHIỂN APP TOÀN QUYỀN (CHỈ DÀNH CHO ADMIN)
 // Có cơ chế Xác nhận lại trước khi Thêm/Xóa & Bộ nhớ Vĩnh viễn không bao giờ quên
 // =========================================================================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminAiAssistantBotDialog(
     store: SpaStore,
@@ -9506,16 +11303,17 @@ fun AdminAiAssistantBotDialog(
         onDismiss()
     }
 
-    // Bảng màu chuẩn Gemini / AI Studio Mobile Dark Canvas (#131314)
-    val geminiBg = Color(0xFF131314)
-    val geminiComposerBg = Color(0xFF1E1F20)
-    val geminiChipBg = Color(0xFF282A2C)
-    val geminiBorder = Color(0xFF333537)
-    val geminiChipBorder = Color(0xFF444746)
-    val geminiTextPrimary = Color(0xFFE3E3E3)
-    val geminiTextSecondary = Color(0xFFC4C7C5)
-    val geminiAccentBlue = Color(0xFFA8C7FA)
-    val geminiAccentPurple = Color(0xFFD0BCFF)
+    val accessible = isAccessibleContrastTheme()
+    val isLargeFont = LocalDensity.current.fontScale >= 1.35f
+    val geminiBg = if (accessible) MaterialTheme.colorScheme.background else Color(0xFF131314)
+    val geminiComposerBg = if (accessible) MaterialTheme.colorScheme.surface else Color(0xFF1E1F20)
+    val geminiChipBg = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFF282A2C)
+    val geminiBorder = if (accessible) MaterialTheme.colorScheme.outline else Color(0xFF333537)
+    val geminiChipBorder = if (accessible) MaterialTheme.colorScheme.outline else Color(0xFF444746)
+    val geminiTextPrimary = if (accessible) MaterialTheme.colorScheme.onSurface else Color(0xFFE3E3E3)
+    val geminiTextSecondary = if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFC4C7C5)
+    val geminiAccentBlue = if (accessible) MaterialTheme.colorScheme.primary else Color(0xFFA8C7FA)
+    val geminiAccentPurple = if (accessible) MaterialTheme.colorScheme.secondary else Color(0xFFD0BCFF)
 
     if (showKeyConfigInBot && store.currentUser.isAdmin()) {
         AiKeyConfigDialog(
@@ -9536,13 +11334,17 @@ fun AdminAiAssistantBotDialog(
                         showClearConfirmDialog = false
                         Toast.makeText(context, "Đã bắt đầu đoạn chat mới cho tài khoản của bạn!", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = SpaDanger)
+                    colors = spaDangerButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("Bắt đầu chat mới", color = Color.White)
+                    Text("Bắt đầu chat mới")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearConfirmDialog = false }) {
+                TextButton(
+                    onClick = { showClearConfirmDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
                     Text("Hủy")
                 }
             }
@@ -9577,144 +11379,164 @@ fun AdminAiAssistantBotDialog(
             ) {
                 // 1. HEADER BAR CHUẨN ROSEWOOD/CHAMPAGNE (R2)
                 Surface(
-                    color = SpaRosewoodDark,
+                    color = if (accessible) MaterialTheme.colorScheme.surface else SpaRosewoodDark,
                     modifier = Modifier.fillMaxWidth(),
-                    border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.4f))
+                    border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.outline else SpaChampagne.copy(alpha = 0.4f))
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                    val botHeaderTitleColor = if (accessible) MaterialTheme.colorScheme.onSurface else Color.White
+                    val botHeaderAccent = if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne
+                    val botHeaderTitle: @Composable (Modifier) -> Unit = { titleMod ->
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = titleMod.semantics { heading() }
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .semantics { heading() }
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
                                     Icons.Default.AutoAwesome,
                                     contentDescription = null,
-                                    tint = SpaChampagne,
+                                    tint = botHeaderAccent,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
                                     text = "gehihi",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp,
-                                    color = Color.White,
-                                    maxLines = 1
+                                    color = botHeaderTitleColor
                                 )
-                                Surface(
-                                    color = Color.White.copy(alpha = 0.15f),
-                                    shape = RoundedCornerShape(50),
-                                    border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.6f))
+                            }
+                            Surface(
+                                color = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.15f),
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.outline else SpaChampagne.copy(alpha = 0.6f))
+                            ) {
+                                Text(
+                                    text = "Chủ Spa • ${store.aiLongTermMemories.size} nhớ",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (accessible) MaterialTheme.colorScheme.onSurface else SpaChampagne,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                    val botHeaderActions: @Composable () -> Unit = {
+                        if (store.currentUser.isAdmin()) {
+                            IconButton(
+                                onClick = {
+                                    if (onOpenAiKeyConfig != null) {
+                                        onOpenAiKeyConfig()
+                                    } else {
+                                        showKeyConfigInBot = true
+                                    }
+                                },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .semantics { contentDescription = "Cài đặt khóa Gemini API Key" }
+                                    .testTag("btn_gehihi_key_settings")
+                            ) {
+                                Icon(
+                                    Icons.Default.Key,
+                                    contentDescription = null,
+                                    tint = botHeaderAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = { isFullscreen = !isFullscreen },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = if (isFullscreen) "Thu gọn cửa sổ trợ lý" else "Mở rộng toàn màn hình trợ lý" }
+                                .testTag("btn_toggle_fullscreen")
+                        ) {
+                            Icon(
+                                if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                                contentDescription = null,
+                                tint = botHeaderTitleColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showClearConfirmDialog = true },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = "Bắt đầu đoạn chat mới, làm sạch lịch sử hội thoại hiện tại" }
+                                .testTag("btn_clear_chat_history")
+                        ) {
+                            Icon(
+                                Icons.Default.DeleteSweep,
+                                contentDescription = null,
+                                tint = if (accessible) MaterialTheme.colorScheme.error else Color(0xFFFF8A80),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        TextButton(
+                            onClick = { showQuickSuggestions = !showQuickSuggestions },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(
+                                text = if (showQuickSuggestions) "Ẩn gợi ý" else "Gợi ý",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = geminiTextSecondary
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = "Đóng cửa sổ trợ lý AI gehihi" }
+                                .testTag("btn_close_gehihi_dialog")
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = null,
+                                tint = botHeaderTitleColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        if (isLargeFont) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                botHeaderTitle(Modifier.fillMaxWidth())
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalArrangement = Arrangement.Center
                                 ) {
-                                    Text(
-                                        text = "Chủ Spa • ${store.aiLongTermMemories.size} nhớ",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = SpaChampagne,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                        maxLines = 1
-                                    )
+                                    botHeaderActions()
                                 }
                             }
-
+                        } else {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                if (store.currentUser.isAdmin()) {
-                                    // Nút ⚙️/🔑 Cấu hình Gemini Key
-                                    IconButton(
-                                        onClick = {
-                                            if (onOpenAiKeyConfig != null) {
-                                                onOpenAiKeyConfig()
-                                            } else {
-                                                showKeyConfigInBot = true
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .semantics { contentDescription = "Cài đặt khóa Gemini API Key" }
-                                            .testTag("btn_gehihi_key_settings")
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Key,
-                                            contentDescription = null,
-                                            tint = SpaChampagne,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-
-                                // Nút Chuyển đổi Fullscreen
-                                IconButton(
-                                    onClick = { isFullscreen = !isFullscreen },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .semantics { contentDescription = if (isFullscreen) "Thu gọn cửa sổ trợ lý" else "Mở rộng toàn màn hình trợ lý" }
-                                        .testTag("btn_toggle_fullscreen")
+                                botHeaderTitle(Modifier.weight(1f))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Icon(
-                                        if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                // Nút Xóa lịch sử trò chuyện / Bắt đầu đoạn chat mới
-                                IconButton(
-                                    onClick = { showClearConfirmDialog = true },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .semantics { contentDescription = "Bắt đầu đoạn chat mới, làm sạch lịch sử hội thoại hiện tại" }
-                                        .testTag("btn_clear_chat_history")
-                                ) {
-                                    Icon(
-                                        Icons.Default.DeleteSweep,
-                                        contentDescription = null,
-                                        tint = Color(0xFFFF8A80),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                // Nút Gợi ý nhanh
-                                TextButton(
-                                    onClick = { showQuickSuggestions = !showQuickSuggestions },
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                ) {
-                                    Text(
-                                        text = if (showQuickSuggestions) "Ẩn gợi ý" else "Gợi ý",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFFC4C7C5)
-                                    )
-                                }
-
-                                // Nút Đóng dialog
-                                IconButton(
-                                    onClick = onDismiss,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .semantics { contentDescription = "Đóng cửa sổ trợ lý AI gehihi" }
-                                        .testTag("btn_close_gehihi_dialog")
-                                ) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    botHeaderActions()
                                 }
                             }
                         }
@@ -9723,9 +11545,20 @@ fun AdminAiAssistantBotDialog(
                         Spacer(Modifier.height(4.dp))
                         val isGeminiReady = store.isGeminiConnected || store.layGeminiApiKey().isNotBlank()
                         Surface(
-                            color = if (isGeminiReady) Color(0xFF3E3215) else Color(0xFF1B3B24),
+                            color = if (accessible) {
+                                if (isGeminiReady) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.tertiaryContainer
+                            } else {
+                                if (isGeminiReady) Color(0xFF3E3215) else Color(0xFF1B3B24)
+                            },
                             shape = RoundedCornerShape(6.dp),
-                            border = BorderStroke(1.dp, if (isGeminiReady) SpaChampagne.copy(alpha = 0.7f) else Color(0xFF81C995).copy(alpha = 0.6f)),
+                            border = BorderStroke(
+                                1.dp,
+                                if (accessible) {
+                                    if (isGeminiReady) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary
+                                } else {
+                                    if (isGeminiReady) SpaChampagne.copy(alpha = 0.7f) else Color(0xFF81C995).copy(alpha = 0.6f)
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .semantics(mergeDescendants = true) {
@@ -9739,10 +11572,15 @@ fun AdminAiAssistantBotDialog(
                             ) {
                                 Text(
                                     text = if (isGeminiReady) "✨ Trực tuyến: Gemini AI kết nối" else "🟢 Ngoại tuyến: Sẵn sàng đọc dữ liệu tiệm 100%",
-                                    color = if (isGeminiReady) SpaChampagne else Color(0xFF81C995),
+                                    color = if (accessible) {
+                                        if (isGeminiReady) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onTertiaryContainer
+                                    } else {
+                                        if (isGeminiReady) SpaChampagne else Color(0xFF81C995)
+                                    },
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
+                                    maxLines = 2,
+                                    softWrap = true,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -9786,7 +11624,8 @@ fun AdminAiAssistantBotDialog(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = geminiTextPrimary,
-                                maxLines = 1,
+                                maxLines = 2,
+                                softWrap = true,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
@@ -9936,7 +11775,7 @@ fun AdminAiAssistantBotDialog(
                                         TextButton(
                                             onClick = onDismiss,
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                            modifier = Modifier.height(28.dp)
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
                                             Text(
                                                 "Xem màn hình >",
@@ -10011,9 +11850,9 @@ fun AdminAiAssistantBotDialog(
                                                 showKeyConfigInBot = true
                                             }
                                         },
-                                        color = SpaRosewoodDark,
+                                        color = if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaRosewoodDark,
                                         shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, SpaChampagne.copy(alpha = 0.7f)),
+                                        border = BorderStroke(1.dp, if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne.copy(alpha = 0.7f)),
                                         modifier = Modifier
                                             .heightIn(min = 48.dp)
                                             .semantics { contentDescription = "Mở hộp thoại Cài đặt Gemini API Key" }
@@ -10024,8 +11863,8 @@ fun AdminAiAssistantBotDialog(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Icon(Icons.Default.Key, contentDescription = null, tint = SpaChampagne, modifier = Modifier.size(14.dp))
-                                            Text("Mở Cài Đặt Key", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Icon(Icons.Default.Key, contentDescription = null, tint = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaChampagne, modifier = Modifier.size(14.dp))
+                                            Text("Mở Cài Đặt Key", fontSize = 11.sp, color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else Color.White, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -10063,9 +11902,9 @@ fun AdminAiAssistantBotDialog(
             // 4. HỘP XÁC NHẬN AN TOÀN KHI ADMIN RA LỆNH THÊM, SỬA HOẶC XÓA (GHIM NGAY TRÊN Ô NHẬP)
             if (pendingConfirm != null) {
                 val accentColor = when (pendingConfirm.loai) {
-                    LoaiLenhChoXacNhan.XOA -> Color(0xFFFF8A80)
+                    LoaiLenhChoXacNhan.XOA -> if (accessible) MaterialTheme.colorScheme.error else Color(0xFFFF8A80)
                     LoaiLenhChoXacNhan.SUA -> geminiAccentBlue
-                    LoaiLenhChoXacNhan.THEM -> Color(0xFF81C995)
+                    LoaiLenhChoXacNhan.THEM -> if (accessible) MaterialTheme.colorScheme.tertiary else Color(0xFF81C995)
                 }
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -10132,7 +11971,7 @@ fun AdminAiAssistantBotDialog(
                                 },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = accentColor,
-                                    contentColor = Color(0xFF131314)
+                                    contentColor = if (accessible) MaterialTheme.colorScheme.background else Color(0xFF131314)
                                 ),
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier
@@ -10145,14 +11984,15 @@ fun AdminAiAssistantBotDialog(
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Xác nhận & Xem ngay", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                Text("Xác nhận & Xem ngay", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, textAlign = TextAlign.Center)
                             }
+                            val cancelColor = if (accessible) MaterialTheme.colorScheme.error else Color(0xFFFF8A80)
                             OutlinedButton(
                                 onClick = {
                                     store.huyBoLenhChoXacNhanGehihi()
                                 },
                                 shape = RoundedCornerShape(50),
-                                border = BorderStroke(1.dp, Color(0xFFFF8A80)),
+                                border = BorderStroke(1.dp, cancelColor),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .semantics {
@@ -10160,9 +12000,9 @@ fun AdminAiAssistantBotDialog(
                                     }
                                     .testTag("btn_cancel_gehihi_action")
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color(0xFFFF8A80))
+                                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp), tint = cancelColor)
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Hủy", color = Color(0xFFFF8A80), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Hủy", color = cancelColor, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
                     }
@@ -10249,7 +12089,7 @@ fun AdminAiAssistantBotDialog(
                                         attachedFileName = ""
                                         attachedFileContent = ""
                                     },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                 ) {
                                     Icon(
                                         Icons.Default.Close,
@@ -10330,7 +12170,7 @@ fun AdminAiAssistantBotDialog(
                                 else "Nhắn cho gehihi hoặc ra lệnh Thêm/Sửa/Xóa...",
                                 fontSize = 15.sp,
                                 color = Color(0xFF8E918F),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -10380,17 +12220,23 @@ fun AdminAiAssistantBotDialog(
                             }
                         }
 
-                        // Cụm nút bên phải: [ Full Quyền ▾ ] + Nút mũi tên lên [ ↑ ]
+                        // Cụm nút bên phải: [ Mic ] + [ Full Quyền ▾ ] + Nút mũi tên lên [ ↑ ]
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            VoiceInputIconButton(
+                                contentDescription = "Nói yêu cầu bằng giọng nói cho trợ lý AI gehihi",
+                                onResult = { spoken ->
+                                    inputPrompt = if (inputPrompt.isBlank()) spoken else "$inputPrompt $spoken"
+                                }
+                            )
                             Surface(
                                 onClick = { showQuickSuggestions = !showQuickSuggestions },
                                 color = geminiChipBg,
                                 shape = RoundedCornerShape(50),
                                 border = BorderStroke(1.dp, geminiChipBorder),
-                                modifier = Modifier.height(34.dp)
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -10529,6 +12375,7 @@ fun AccountSwitchDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (current != null) {
+                    val accessible = isAccessibleContrastTheme()
                     Card(
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -10546,12 +12393,12 @@ fun AccountSwitchDialog(
                                 if (isCurrentAdmin) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Surface(
-                                        color = SpaChampagne,
+                                        color = if (accessible) MaterialTheme.colorScheme.secondary else SpaChampagne,
                                         shape = RoundedCornerShape(6.dp)
                                     ) {
                                         Text(
                                             text = "Admin",
-                                            color = Color.White,
+                                            color = if (accessible) MaterialTheme.colorScheme.onSecondary else Color.White,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -10563,13 +12410,13 @@ fun AccountSwitchDialog(
                                 "SĐT đăng nhập: ${current.username}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = SpaRosewoodDark
+                                color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewoodDark
                             )
                             Text(
                                 if (isCurrentAdmin) "Quyền hạn: Toàn quyền quản trị (Admin)"
                                 else "Quyền hạn: Nhân viên (Cần sửa SĐT/mật khẩu vui lòng nhờ Admin sửa hộ)",
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -10578,15 +12425,15 @@ fun AccountSwitchDialog(
                 if (isCurrentAdmin) {
                     Button(
                         onClick = onGoToAdminPermissionTab,
-                        colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                        colors = spaPrimaryButtonColors(),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Mở Tab Quyền hạn & Quản lý Tài khoản", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Mở Tab Quyền hạn & Quản lý Tài khoản", fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
                     }
                 }
 
@@ -10623,12 +12470,12 @@ fun AccountSwitchDialog(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .semantics {
                             contentDescription = "Đăng xuất khỏi tài khoản hiện tại để quay về màn hình đăng nhập"
                         }
                 ) {
-                    Text("Đăng xuất khỏi máy này", color = SpaDanger, fontWeight = FontWeight.Bold)
+                    Text("Đăng xuất khỏi máy này", color = spaDangerTextColor(), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         },
@@ -10651,15 +12498,15 @@ fun AccountSwitchDialog(
                         onDismiss()
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
-                modifier = Modifier.height(48.dp)
+                colors = spaPrimaryButtonColors(),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(if (phoneInput.isNotBlank()) "Đăng nhập" else "Đóng")
             }
         },
         dismissButton = {
             if (phoneInput.isNotBlank()) {
-                TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) { Text("Đóng") }
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Đóng") }
             }
         }
     )
@@ -10676,10 +12523,11 @@ fun GlobalMaintenanceScreen(
         "Hệ thống đang bảo trì nâng cấp kỹ thuật định kỳ để nâng cao chất lượng dịch vụ."
     }
 
+    val accessible = isAccessibleContrastTheme()
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF1A1A2E))
+            .background(if (accessible) MaterialTheme.colorScheme.background else Color(0xFF1A1A2E))
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp)
@@ -10696,6 +12544,7 @@ fun GlobalMaintenanceScreen(
         Card(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = if (accessible) spaCardBorder() else null,
             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -10705,7 +12554,7 @@ fun GlobalMaintenanceScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Surface(
-                    color = Color(0xFFFF9800).copy(alpha = 0.15f),
+                    color = if (accessible) MaterialTheme.colorScheme.secondaryContainer else Color(0xFFFF9800).copy(alpha = 0.15f),
                     shape = CircleShape,
                     modifier = Modifier.size(72.dp)
                 ) {
@@ -10718,7 +12567,7 @@ fun GlobalMaintenanceScreen(
                     text = "HỆ THỐNG ĐANG BẢO TRÌ",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
-                    color = SpaRosewoodDark,
+                    color = spaTitleColor(),
                     textAlign = TextAlign.Center
                 )
 
@@ -10733,14 +12582,14 @@ fun GlobalMaintenanceScreen(
                     )
 
                     Surface(
-                        color = SpaChampagne.copy(alpha = 0.25f),
+                        color = if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaChampagne.copy(alpha = 0.25f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = "💡 Khi kỹ thuật viên Dev hoàn tất bảo trì trên hệ thống, ứng dụng sẽ tự động mở lại bình thường mà không cần đăng nhập lại.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = SpaRosewood,
+                            color = if (accessible) MaterialTheme.colorScheme.onPrimaryContainer else SpaRosewood,
                             modifier = Modifier.padding(12.dp),
                             textAlign = TextAlign.Center
                         )
@@ -10757,7 +12606,7 @@ fun GlobalMaintenanceScreen(
                                 Toast.makeText(context, "Hotline/Zalo Kỹ thuật Dev: 0397772963", Toast.LENGTH_LONG).show()
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = SpaRosewood),
+                        colors = spaPrimaryButtonColors(),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -10767,7 +12616,7 @@ fun GlobalMaintenanceScreen(
                             }
                             .testTag("btn_contact_dev_zalo")
                     ) {
-                        Text("💬 LIÊN HỆ KỸ THUẬT DEV QUA ZALO", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("💬 LIÊN HỆ KỸ THUẬT DEV QUA ZALO", fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                     }
                 } else {
                     // Màn hình dành cho Kỹ thuật viên (KTV)
@@ -10807,10 +12656,16 @@ fun TenantLockedScreen(
     val context = LocalContext.current
     val isDev = store.currentUser?.isDev() == true
 
+    val accessible = isAccessibleContrastTheme()
+    val lockedTextColor = if (accessible) MaterialTheme.colorScheme.onBackground else Color.White
+    val lockedWarnColor = if (accessible) MaterialTheme.colorScheme.secondary else Color(0xFFFFD93D)
+    val lockedErrColor = if (accessible) MaterialTheme.colorScheme.error else Color(0xFFFF6B6B)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF1a1a2e))
+            .background(if (accessible) MaterialTheme.colorScheme.background else Color(0xFF1a1a2e))
+            .verticalScroll(rememberScrollState())
             .semantics { contentDescription = "Tài khoản bị khóa. Vui lòng liên hệ hỗ trợ để gia hạn." },
         contentAlignment = Alignment.Center
     ) {
@@ -10822,13 +12677,13 @@ fun TenantLockedScreen(
             Icon(
                 imageVector = Icons.Default.Lock,
                 contentDescription = null,
-                tint = Color(0xFFFF6B6B),
+                tint = lockedErrColor,
                 modifier = Modifier.size(80.dp)
             )
             Text(
                 text = "Tài Khoản Tạm Thời Bị Khóa",
                 style = MaterialTheme.typography.headlineSmall,
-                color = Color.White,
+                color = lockedTextColor,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold
             )
@@ -10836,45 +12691,47 @@ fun TenantLockedScreen(
                 Text(
                     text = store.tenantLockReason,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFFFD93D),
+                    color = lockedWarnColor,
                     textAlign = TextAlign.Center
                 )
             }
-            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+            HorizontalDivider(color = lockedTextColor.copy(alpha = 0.25f))
             Text(
                 text = "Vui lòng quét mã VietQR bên dưới để gia hạn gói dịch vụ, hoặc liên hệ hotline hỗ trợ.",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.8f),
+                color = lockedTextColor.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center
             )
             if (store.tenantLockQrUrl.isNotBlank()) {
                 // Hiển thị URL thanh toán
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = if (accessible) MaterialTheme.colorScheme.surface else Color.White),
+                    border = if (accessible) spaCardBorder() else null,
                     modifier = Modifier.padding(8.dp)
                 ) {
                     Text(
                         text = "🔗 ${store.tenantLockQrUrl}",
                         modifier = Modifier.padding(12.dp),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Black
+                        color = if (accessible) MaterialTheme.colorScheme.onSurface else Color.Black
                     )
                 }
             }
 
             // Ghi chú nhắc nhở chụp màn hình thanh toán
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF2C2C4E)),
+                colors = CardDefaults.cardColors(containerColor = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFF2C2C4E)),
+                border = if (accessible) spaCardBorder() else null,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
                     contentDescription = "Lưu ý sau khi thanh toán: Quý khách vui lòng chụp lại màn hình giao dịch chuyển khoản thành công và liên hệ nhà phát triển qua Zalo để được kích hoạt sử dụng tức thì."
                 }
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("📸 LƯU Ý SAU KHI THANH TOÁN:", color = Color(0xFFFFD93D), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("📸 LƯU Ý SAU KHI THANH TOÁN:", color = lockedWarnColor, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
                         "Quý khách vui lòng chụp lại màn hình giao dịch chuyển khoản thành công và liên hệ nhà phát triển qua Zalo (0397772963) để được xác nhận và kích hoạt ngày dùng tức thì!",
-                        color = Color.White.copy(alpha = 0.9f),
+                        color = if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.9f),
                         fontSize = 12.sp,
                         lineHeight = 18.sp
                     )
@@ -10891,11 +12748,12 @@ fun TenantLockedScreen(
                             store.devSwitchTenantContext(null)
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A90E2))
+                    colors = if (accessible) spaPrimaryButtonColors() else ButtonDefaults.buttonColors(containerColor = Color(0xFF4A90E2), contentColor = Color.White),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Thoát góc nhìn Spa (Về Bàn điều khiển Dev)")
+                    Text("Thoát góc nhìn Spa (Về Bàn điều khiển Dev)", textAlign = TextAlign.Center)
                 }
             }
 
@@ -10910,15 +12768,17 @@ fun TenantLockedScreen(
                         Toast.makeText(context, "Hotline/Zalo hỗ trợ: 0397772963", Toast.LENGTH_LONG).show()
                     }
                 },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
-                modifier = Modifier.semantics {
-                    contentDescription = "Liên hệ hỗ trợ qua Zalo nhà phát triển"
-                }
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = lockedTextColor),
+                border = BorderStroke(1.dp, lockedTextColor.copy(alpha = 0.6f)),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics {
+                        contentDescription = "Liên hệ hỗ trợ qua Zalo nhà phát triển"
+                    }
             ) {
                 Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Liên hệ hỗ trợ (Zalo)")
+                Text("Liên hệ hỗ trợ (Zalo)", textAlign = TextAlign.Center)
             }
 
             if (isDev) {
@@ -10926,15 +12786,21 @@ fun TenantLockedScreen(
                     onClick = {
                         store.devToggleLockTenant(store.currentTenantId, false, "Mở khóa bởi Super Admin")
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                    colors = if (accessible) spaSuccessButtonColors() else ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50), contentColor = Color.White),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("👑 Mở khóa ngay (Quyền Super Admin)", color = Color.White)
+                    Text(
+                        "👑 Mở khóa ngay (Quyền Super Admin)",
+                        color = if (accessible) MaterialTheme.colorScheme.onTertiary else Color.White,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
 
             TextButton(
                 onClick = { store.logout() },
-                colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.7f))
+                colors = ButtonDefaults.textButtonColors(contentColor = lockedTextColor.copy(alpha = 0.85f)),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
@@ -10958,7 +12824,7 @@ fun SectionTitle(title: String, subtitle: String) {
             text = title,
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
-            color = SpaRosewoodDark
+            color = spaTitleColor()
         )
         Text(
             text = subtitle,

@@ -9,8 +9,9 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const TENANTS_FILE = process.env.TENANTS_FILE || path.join(PUBLIC_DIR, 'tenants.json');
 const PORTAL_CONFIG_FILE = process.env.PORTAL_CONFIG_FILE || path.join(PUBLIC_DIR, 'portal-config.json');
-const AI_CONFIG_FILE = path.join(PUBLIC_DIR, 'ai-config.json');
 const BACKUP_DIR = process.env.BACKUP_DIR || path.join(__dirname, '.tenant_backups');
+const AI_CONFIG_FILE = process.env.AI_CONFIG_FILE || path.join(BACKUP_DIR, 'ai-config.json');
+const DEFAULT_AI_MODEL = 'gemini-2.5-flash';
 
 const DEV_ADMIN_PIN = (process.env.DEV_ADMIN_PIN || '247208').trim();
 const DEV_SESSION_SECRET = (process.env.DEV_SESSION_SECRET || crypto.createHash('sha256').update(`ktv_saas_${DEV_ADMIN_PIN}`).digest('hex'));
@@ -37,7 +38,7 @@ const DEFAULT_BANK_CONFIG = {
 
 const DEFAULT_APP_UPDATE = {
   enabled: false,
-  version: "4.0.1",
+  version: "4.1.0",
   title: "Đã có bản cập nhật mới!",
   message: "Vui lòng lên website để tải và cài đặt phiên bản mới nhất của Khiếm Thị Việt.",
   downloadUrl: `https://${CUSTOM_DOMAIN}/KhiemThiViet-CaiDat.apk`,
@@ -54,7 +55,7 @@ function normalizeAppUpdate(raw) {
     title: asString(src.title || DEFAULT_APP_UPDATE.title).trim() || DEFAULT_APP_UPDATE.title,
     message: asString(src.message || DEFAULT_APP_UPDATE.message).trim() || DEFAULT_APP_UPDATE.message,
     downloadUrl: asString(src.downloadUrl).trim() || fallbackUrl,
-    forceUpdate: Boolean(src.forceUpdate),
+    forceUpdate: false,
     updatedAt: asString(src.updatedAt).trim()
   };
 }
@@ -98,8 +99,13 @@ function normalizeTenant(raw) {
   item.ownerPhone = asString(item.ownerPhone).trim();
   item.plan = asString(item.plan || 'Gói 1 Tháng').trim();
   item.tempPin = asString(item.tempPin).trim();
-  item.monthlyFee = Number(item.monthlyFee) || 500000;
+  const rawFee = Number(item.monthlyFee);
+  item.monthlyFee = (item.monthlyFee !== undefined && item.monthlyFee !== null && item.monthlyFee !== '' && Number.isFinite(rawFee) && rawFee >= 0)
+    ? rawFee
+    : 500000;
   item.isActive = item.isActive !== false;
+  const rawStatus = asString(item.status).trim().toUpperCase();
+  item.status = rawStatus || (item.isActive ? 'ACTIVE' : 'LOCKED');
 
   let expiredAt = Number(item.expiredAt) || 0;
   if (!expiredAt && item.expiryDate) {
@@ -395,6 +401,7 @@ function readLocalPortalConfigDisk() {
 }
 
 const initialLocalCfg = readLocalPortalConfigDisk();
+const initialAiConfig = loadAiConfigFromDisk();
 let memoryState = {
   tenants: readLocalTenantsDisk(),
   deletedIds: Array.isArray(initialLocalCfg.deletedIds) ? initialLocalCfg.deletedIds : [],
@@ -406,6 +413,7 @@ let memoryState = {
   globalMaintenanceMsg: asString(initialLocalCfg.globalMaintenanceMsg || "Hệ thống đang bảo trì nâng cấp kỹ thuật định kỳ để nâng cao chất lượng dịch vụ."),
   appUpdate: normalizeAppUpdate(initialLocalCfg.appUpdate),
   customDomain: asString(initialLocalCfg.customDomain || CUSTOM_DOMAIN),
+  aiConfig: initialAiConfig,
   updatedAt: initialLocalCfg.updatedAt || null
 };
 
@@ -434,7 +442,8 @@ function persistMemoryStateToDisk() {
     customDomain: memoryState.customDomain,
     updatedAt: memoryState.updatedAt
   });
-  return okTenants && okCfg;
+  const okAi = atomicWriteJson(AI_CONFIG_FILE, normalizeAiConfig(memoryState.aiConfig));
+  return okTenants && okCfg && okAi;
 }
 
 function triggerCloudBackupAsync() {
@@ -496,6 +505,12 @@ async function hydrateStateFromCloudOnStartup() {
       if (remote.customDomain) {
         memoryState.customDomain = asString(remote.customDomain);
       }
+      if (remote.aiConfig && typeof remote.aiConfig === 'object') {
+        const remoteAi = normalizeAiConfig(remote.aiConfig);
+        if (remoteAi.apiKey || remoteAi.updatedAt) {
+          memoryState.aiConfig = remoteAi;
+        }
+      }
       memoryState.updatedAt = remote.updatedAt || new Date().toISOString();
       persistMemoryStateToDisk();
       storageStatus.cloudSynced = true;
@@ -515,12 +530,52 @@ async function hydrateStateFromCloudOnStartup() {
 }
 
 // =========================================================================
-// AI CONFIG HELPERS (GIỮ NGUYÊN TƯƠNG THÍCH .env & public/ai-config.json)
+// AI CONFIG HELPERS (FIRESTORE + RUNTIME .tenant_backups/ai-config.json)
 // =========================================================================
 
+function isPlaceholderApiKey(val) {
+  const s = asString(val).trim();
+  if (!s) return false;
+  return /(YOUR_|REPLACE_)/i.test(s);
+}
+
+function validateGeminiApiKeyFormatServer(rawKey) {
+  if (rawKey === undefined || rawKey === null) {
+    return { valid: true, apiKey: '' };
+  }
+  if (typeof rawKey !== 'string') {
+    return { valid: false, error: 'Định dạng Gemini API Key không hợp lệ.' };
+  }
+  if (rawKey === '') {
+    return { valid: true, apiKey: '' };
+  }
+  if (/\s/.test(rawKey) || isPlaceholderApiKey(rawKey)) {
+    return { valid: false, error: 'Định dạng Gemini API Key không hợp lệ.' };
+  }
+  if (!/^(AIza[0-9A-Za-z_-]{16,}|AQ\.[0-9A-Za-z._-]{16,})$/.test(rawKey)) {
+    return { valid: false, error: 'Định dạng Gemini API Key không hợp lệ.' };
+  }
+  return { valid: true, apiKey: rawKey };
+}
+
+function normalizeAiConfig(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    apiKey: asString(src.apiKey).trim(),
+    model: asString(src.model).trim() || DEFAULT_AI_MODEL,
+    lastStatus: asString(src.lastStatus).trim() || 'untested',
+    lastError: asString(src.lastError).trim(),
+    updatedAt: asString(src.updatedAt).trim()
+  };
+}
+
 function getEnvFallbackApiKey() {
-  if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim() && process.env.GEMINI_API_KEY !== 'YOUR_GEMINI_API_KEY') {
-    return process.env.GEMINI_API_KEY.trim();
+  if (Object.prototype.hasOwnProperty.call(process.env, 'GEMINI_API_KEY')) {
+    const envVal = asString(process.env.GEMINI_API_KEY).trim();
+    if (envVal && !isPlaceholderApiKey(envVal) && !/\s/.test(envVal)) {
+      return envVal;
+    }
+    return '';
   }
   const envPath = path.join(__dirname, '.env');
   if (fs.existsSync(envPath)) {
@@ -528,8 +583,8 @@ function getEnvFallbackApiKey() {
       const content = fs.readFileSync(envPath, 'utf8');
       const match = content.match(/^\s*GEMINI_API_KEY\s*=\s*(.+)$/m);
       if (match && match[1]) {
-        const val = match[1].trim().replace(/^['"]|['"]$/g, '');
-        if (val && val !== 'YOUR_GEMINI_API_KEY') return val;
+        const val = match[1].trim().replace(/^['"]|['"]$/g, '').trim();
+        if (val && !isPlaceholderApiKey(val) && !/\s/.test(val)) return val;
       }
     } catch (e) {
       console.error("Lỗi đọc .env:", e.message);
@@ -542,13 +597,13 @@ function loadAiConfigFromDisk() {
   try {
     if (fs.existsSync(AI_CONFIG_FILE)) {
       const data = fs.readFileSync(AI_CONFIG_FILE, 'utf8');
-      const config = JSON.parse(data);
-      if (config && typeof config === 'object') {
-        if (!config.apiKey || !config.apiKey.trim()) {
+      const parsed = JSON.parse(data);
+      if (parsed && typeof parsed === 'object') {
+        const config = normalizeAiConfig(parsed);
+        if (!config.apiKey && !config.updatedAt) {
           const fallback = getEnvFallbackApiKey();
           if (fallback) config.apiKey = fallback;
         }
-        if (!config.model) config.model = "gemini-3.5-flash-lite";
         return config;
       }
     }
@@ -557,23 +612,18 @@ function loadAiConfigFromDisk() {
   }
   return {
     apiKey: getEnvFallbackApiKey(),
-    model: "gemini-3.5-flash-lite",
-    updatedAt: new Date().toISOString()
+    model: DEFAULT_AI_MODEL,
+    lastStatus: 'untested',
+    lastError: '',
+    updatedAt: ''
   };
 }
 
 function saveAiConfigToDisk(config) {
-  const toSave = {
-    apiKey: (config.apiKey || '').trim(),
-    model: (config.model || 'gemini-3.5-flash-lite').trim(),
-    updatedAt: new Date().toISOString()
-  };
-  return atomicWriteJson(AI_CONFIG_FILE, toSave) ? toSave : null;
-}
-
-if (!fs.existsSync(AI_CONFIG_FILE)) {
-  const initConfig = loadAiConfigFromDisk();
-  saveAiConfigToDisk(initConfig);
+  const normalized = normalizeAiConfig(Object.assign({}, config, {
+    updatedAt: asString(config && config.updatedAt).trim() || new Date().toISOString()
+  }));
+  return atomicWriteJson(AI_CONFIG_FILE, normalized) ? normalized : null;
 }
 
 // =========================================================================
@@ -969,39 +1019,147 @@ const server = http.createServer((req, res) => {
     }
 
     // ---------------------------------------------------------------------
-    // API 1e: Cấu hình Gemini AI Hệ Thống (System AI Config)
+    // API 1e: Cấu hình Gemini AI Hệ Thống (System AI Config & Android Sync)
     // ---------------------------------------------------------------------
+    if (pathname === '/api/system/ai-config/sync' && req.method === 'POST') {
+      readJsonBody(req, res, (body) => {
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          sendJson(res, 400, { success: false, error: "Invalid payload" });
+          return;
+        }
+
+        const buildAiSyncPayload = () => {
+          const cfg = normalizeAiConfig(memoryState.aiConfig);
+          const configured = Boolean(cfg.apiKey && cfg.apiKey.trim());
+          return {
+            success: true,
+            configured,
+            hasKey: configured,
+            apiKey: cfg.apiKey || "",
+            model: cfg.model || DEFAULT_AI_MODEL,
+            lastStatus: cfg.lastStatus || "untested",
+            lastError: cfg.lastError || "",
+            updatedAt: cfg.updatedAt || ""
+          };
+        };
+
+        const reqTenantId = asString(body.tenantId || body.id).trim();
+        const reqPhone = asString(body.phone).trim().replace(/[^0-9]/g, '');
+        const reqPin = asString(body.pin).trim();
+
+        if (!reqTenantId && !reqPhone && !reqPin && isDevAuthenticated(req)) {
+          sendJson(res, 200, buildAiSyncPayload());
+          return;
+        }
+
+        if ((!reqTenantId && !reqPhone) || !reqPin) {
+          sendJson(res, 401, { success: false, error: "Xác thực không hợp lệ" });
+          return;
+        }
+
+        if (
+          (reqPhone === '0397772963' || reqTenantId === 'khiem_thi_viet' || reqTenantId === 'tk_admin') &&
+          safeEqual(reqPin, DEV_ADMIN_PIN)
+        ) {
+          sendJson(res, 200, buildAiSyncPayload());
+          return;
+        }
+
+        const list = memoryState.tenants.map(normalizeTenant);
+        memoryState.tenants = list;
+        const t = list.find(item => {
+          const itemPhone = asString(item.ownerPhone).replace(/[^0-9]/g, '');
+          return (reqTenantId && item.id === reqTenantId) || (reqPhone && itemPhone === reqPhone);
+        });
+
+        if (
+          !t ||
+          (reqTenantId && memoryState.deletedIds.includes(reqTenantId)) ||
+          memoryState.deletedIds.includes(t.id)
+        ) {
+          sendJson(res, 401, { success: false, error: "Xác thực không hợp lệ" });
+          return;
+        }
+
+        const expectedPin = asString(t.tempPin).trim();
+        if (!expectedPin || !safeEqual(reqPin, expectedPin)) {
+          sendJson(res, 401, { success: false, error: "Xác thực không hợp lệ" });
+          return;
+        }
+
+        const tenantStatus = asString(t.status).trim().toUpperCase();
+        const isLocked = (
+          t.isActive === false ||
+          t.isLocked === true ||
+          (tenantStatus && tenantStatus !== 'ACTIVE') ||
+          (t.expiredAt && t.expiredAt <= Date.now())
+        );
+        if (isLocked) {
+          sendJson(res, 403, { success: false, error: "Cơ sở chưa kích hoạt hoặc đã bị khóa" });
+          return;
+        }
+
+        sendJson(res, 200, buildAiSyncPayload());
+      });
+      return;
+    }
+
     if (pathname === '/api/system/ai-config') {
       if (req.method === 'GET') {
-        const config = loadAiConfigFromDisk();
+        const config = normalizeAiConfig(memoryState.aiConfig);
         const isDev = isDevAuthenticated(req);
+        const configured = Boolean(config.apiKey && config.apiKey.trim());
         sendJson(res, 200, {
           success: true,
-          configured: Boolean(config.apiKey && config.apiKey.trim()),
+          configured,
+          hasKey: configured,
           apiKey: isDev ? (config.apiKey || "") : "",
-          model: config.model || "gemini-3.5-flash-lite",
-          updatedAt: config.updatedAt || new Date().toISOString()
+          model: config.model || DEFAULT_AI_MODEL,
+          lastStatus: config.lastStatus || "untested",
+          lastError: config.lastError || "",
+          updatedAt: config.updatedAt || ""
         });
         return;
       } else if (req.method === 'POST') {
         if (!requireDevAuth(req, res)) return;
         readJsonBody(req, res, (payload) => {
-          if (typeof payload === 'object' && payload !== null && !Array.isArray(payload)) {
-            const saved = saveAiConfigToDisk(payload);
-            if (saved) {
-              sendJson(res, 200, {
-                success: true,
-                message: "Cấu hình AI hệ thống đã lưu thành công",
-                apiKey: saved.apiKey,
-                model: saved.model,
-                updatedAt: saved.updatedAt
-              });
-              return;
-            }
+          if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+            sendJson(res, 400, { success: false, error: "Invalid JSON format" });
+            return;
+          }
+          const keyCheck = validateGeminiApiKeyFormatServer(payload.apiKey);
+          if (!keyCheck.valid) {
+            sendJson(res, 400, { success: false, error: keyCheck.error });
+            return;
+          }
+          const nowIso = new Date().toISOString();
+          const nextAiConfig = normalizeAiConfig({
+            apiKey: keyCheck.apiKey,
+            model: asString(payload.model).trim() || DEFAULT_AI_MODEL,
+            lastStatus: asString(payload.lastStatus).trim() || 'untested',
+            lastError: asString(payload.lastError).trim(),
+            updatedAt: nowIso
+          });
+          memoryState.aiConfig = nextAiConfig;
+          memoryState.updatedAt = nowIso;
+          storageStatus.hasMutationSinceBoot = true;
+          if (!persistMemoryStateToDisk()) {
             sendJson(res, 500, { success: false, error: "Failed to save AI config" });
             return;
           }
-          sendJson(res, 400, { success: false, error: "Invalid JSON format" });
+          triggerCloudBackupAsync();
+          const configured = Boolean(nextAiConfig.apiKey);
+          sendJson(res, 200, {
+            success: true,
+            message: "Cấu hình AI hệ thống đã lưu thành công",
+            configured,
+            hasKey: configured,
+            apiKey: nextAiConfig.apiKey,
+            model: nextAiConfig.model,
+            lastStatus: nextAiConfig.lastStatus,
+            lastError: nextAiConfig.lastError,
+            updatedAt: nextAiConfig.updatedAt
+          });
         }, { allowEmpty: true });
         return;
       }
@@ -1079,6 +1237,7 @@ const server = http.createServer((req, res) => {
           expiredAt: newExpiredAt,
           expiryDate: formatExpiryDate(newExpiredAt),
           isActive: true,
+          status: 'ACTIVE',
           plan: planName || t.plan
         }));
         memoryState.tenants[idx] = updated;
@@ -1382,7 +1541,8 @@ const server = http.createServer((req, res) => {
         globalMaintenance: memoryState.globalMaintenance,
         globalMaintenanceMsg: memoryState.globalMaintenanceMsg,
         appUpdate: memoryState.appUpdate,
-        customDomain: memoryState.customDomain
+        customDomain: memoryState.customDomain,
+        aiConfig: normalizeAiConfig(memoryState.aiConfig)
       });
       return;
     }

@@ -1,8 +1,23 @@
 package com.example
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -218,6 +233,40 @@ class SpaStore(context: Context) {
     var currentUser by mutableStateOf<TaiKhoan?>(null)
     var isGeminiConnected by mutableStateOf(false)
     var lastGeminiError by mutableStateOf<String?>(null)
+
+    private var _fontScaleMode by mutableStateOf(
+        runCatching {
+            FontScaleMode.valueOf(prefs.getString(KEY_FONT_SCALE_MODE, FontScaleMode.SYSTEM.name).orEmpty())
+        }.getOrDefault(FontScaleMode.SYSTEM)
+    )
+    val fontScaleMode: FontScaleMode get() = _fontScaleMode
+
+    private var _contrastThemeMode by mutableStateOf(
+        runCatching {
+            ContrastThemeMode.valueOf(prefs.getString(KEY_CONTRAST_THEME_MODE, ContrastThemeMode.DEFAULT.name).orEmpty())
+        }.getOrDefault(ContrastThemeMode.DEFAULT)
+    )
+    val contrastThemeMode: ContrastThemeMode get() = _contrastThemeMode
+
+    private var _audioHapticFeedbackEnabled by mutableStateOf(
+        prefs.getBoolean(KEY_AUDIO_HAPTIC_ENABLED, true)
+    )
+    val audioHapticFeedbackEnabled: Boolean get() = _audioHapticFeedbackEnabled
+
+    fun setFontScaleMode(mode: FontScaleMode) {
+        _fontScaleMode = mode
+        prefs.edit().putString(KEY_FONT_SCALE_MODE, mode.name).apply()
+    }
+
+    fun setContrastThemeMode(mode: ContrastThemeMode) {
+        _contrastThemeMode = mode
+        prefs.edit().putString(KEY_CONTRAST_THEME_MODE, mode.name).apply()
+    }
+
+    fun setAudioHapticFeedbackEnabled(enabled: Boolean) {
+        _audioHapticFeedbackEnabled = enabled
+        prefs.edit().putBoolean(KEY_AUDIO_HAPTIC_ENABLED, enabled).apply()
+    }
 
     // Multi-Tenant: Trạng thái tenant (Kill-Switch)
     var tenantInfo by mutableStateOf<TenantInfo?>(null)
@@ -452,10 +501,12 @@ class SpaStore(context: Context) {
             startGlobalMaintenanceListener()
         }
 
-        // Khởi tạo trạng thái kết nối Gemini và tự động đồng bộ System Key từ Server nếu chưa có key riêng
+        // Khởi tạo trạng thái kết nối Gemini và chỉ đồng bộ System Key từ Server khi đã đăng nhập
         runCatching {
             isGeminiConnected = layGeminiApiKey().isNotBlank()
-            dongBoGeminiApiKeyTuServer()
+            if (currentUser != null) {
+                dongBoGeminiApiKeyTuServer()
+            }
         }
 
         // Kiểm tra thông báo bản cập nhật App mới nhất từ Web Portal (.id.vn / Render)
@@ -712,8 +763,7 @@ class SpaStore(context: Context) {
 
             val passMatches = (tk.matKhauHash == passHash) ||
                 (tk.matKhauHash == cleanPass) ||
-                (tk.matKhauHienThi.isNotBlank() && tk.matKhauHienThi.trim() == cleanPass) ||
-                (cleanPass == "1234" && (tk.matKhauHienThi == "123456" || tk.quyen == VaiTro.STAFF))
+                (tk.matKhauHienThi.isNotBlank() && tk.matKhauHienThi.trim() == cleanPass)
 
             userMatches && passMatches
         }
@@ -741,6 +791,7 @@ class SpaStore(context: Context) {
             facilityTerminationNotice = null
             syncCurrentUserProfileToCloud()
             startTenantStatusListener()
+            dongBoGeminiApiKeyTuServer()
             return true
         }
         return false
@@ -765,6 +816,7 @@ class SpaStore(context: Context) {
         syncCurrentUserProfileToCloud()
         startTenantStatusListener()
         startGlobalMaintenanceListener()
+        dongBoGeminiApiKeyTuServer()
         return true
     }
 
@@ -910,6 +962,8 @@ class SpaStore(context: Context) {
         }
     }
 
+    internal fun getPortalBaseUrlsForSync(): List<String> = buildPortalBaseUrls()
+
     private fun buildPortalBaseUrls(): List<String> {
         val urls = mutableListOf<String>()
         val customUrl = prefs.getString(KEY_CUSTOM_PORTAL_URL, null)?.trim()?.trimEnd('/')
@@ -1030,11 +1084,11 @@ class SpaStore(context: Context) {
                 if (doc.exists()) {
                     val status = doc.getString("status") ?: "ACTIVE"
                     val isLocked = doc.getBoolean("isLocked") ?: false
-                    val pin = doc.getString("tempPin") ?: "247208"
+                    val pin = doc.getString("tempPin")?.trim().orEmpty()
                     if (status == "DELETED" || status == "DISABLED" || status == "INACTIVE") {
                         return@withContext false
                     }
-                    if (!isLocked && status == "ACTIVE" && (cleanPass == pin || cleanPass == "247208" || cleanPass == "1234")) {
+                    if (!isLocked && status == "ACTIVE" && pin.isNotBlank() && cleanPass == pin) {
                         return@withContext provisionAndLoginTenantOwner(
                             tenantId = docId,
                             shopName = doc.getString("shopName") ?: "Spa",
@@ -1205,17 +1259,41 @@ class SpaStore(context: Context) {
     private var localTenantPollJob: kotlinx.coroutines.Job? = null
 
     private var appUpdateCheckJob: kotlinx.coroutines.Job? = null
+    private var dismissedUpdateKeyInSession: String = ""
 
-    fun applyAppUpdatePayload(appObj: JSONObject?) {
+    internal fun isVersionNewer(serverVersion: String, installedVersion: String = BuildConfig.VERSION_NAME): Boolean {
+        val parseParts: (String) -> List<Int> = { raw ->
+            raw.trim()
+                .removePrefix("v")
+                .removePrefix("V")
+                .substringBefore("-")
+                .split(".")
+                .map { seg -> seg.filter { it.isDigit() }.toIntOrNull() ?: 0 }
+        }
+        val srv = parseParts(serverVersion)
+        val cur = parseParts(installedVersion)
+        val maxLen = maxOf(srv.size, cur.size)
+        for (i in 0 until maxLen) {
+            val s = srv.getOrElse(i) { 0 }
+            val c = cur.getOrElse(i) { 0 }
+            if (s != c) return s > c
+        }
+        return false
+    }
+
+    fun applyAppUpdatePayload(appObj: JSONObject?, installedVersion: String = BuildConfig.VERSION_NAME) {
+        appUpdateForce = false
         if (appObj == null || !appObj.optBoolean("enabled", false)) {
             appUpdateAvailable = false
             return
         }
-        val ver = appObj.optString("version", "4.0.1").trim().ifBlank { "4.0.1" }
+        val ver = appObj.optString("version", "4.1.0").trim().ifBlank { "4.1.0" }
+        if (!isVersionNewer(ver, installedVersion)) {
+            appUpdateAvailable = false
+            return
+        }
         val updatedAt = appObj.optString("updatedAt", "").trim()
         val updateKey = "$ver|$updatedAt"
-        val force = appObj.optBoolean("forceUpdate", false)
-        val dismissedKey = prefs.getString("dismissed_app_update_key", "") ?: ""
 
         currentAppUpdateKey = updateKey
         appUpdateVersion = ver
@@ -1223,23 +1301,68 @@ class SpaStore(context: Context) {
         appUpdateMessage = appObj.optString("message", "Vui lòng lên website để tải và cài đặt phiên bản mới nhất.").trim()
         appUpdateDownloadUrl = appObj.optString("downloadUrl", "$PRIMARY_PORTAL_BASE_URL/KhiemThiViet-CaiDat.apk").trim()
             .ifBlank { "$PRIMARY_PORTAL_BASE_URL/KhiemThiViet-CaiDat.apk" }
-        appUpdateForce = force
-        appUpdateAvailable = force || (dismissedKey != updateKey)
+        appUpdateAvailable = (dismissedUpdateKeyInSession != updateKey)
     }
 
     fun dismissAppUpdateNotice() {
-        if (appUpdateForce) return
         if (currentAppUpdateKey.isNotBlank()) {
-            prefs.edit().putString("dismissed_app_update_key", currentAppUpdateKey).apply()
+            dismissedUpdateKeyInSession = currentAppUpdateKey
         }
         appUpdateAvailable = false
+    }
+
+    private suspend fun fetchPortalConfigFromBaseUrl(baseUrl: String): Boolean = withContext(Dispatchers.IO) {
+        val urlStr = "$baseUrl/api/system/portal-config"
+        try {
+            val isRemoteHttps = urlStr.startsWith("https://")
+            val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = if (isRemoteHttps) 5000 else 1200
+                readTimeout = if (isRemoteHttps) 5000 else 1200
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/json")
+            }
+            if (conn.responseCode == 200) {
+                val res = conn.inputStream.bufferedReader().use { it.readText() }
+                val json = org.json.JSONObject(res)
+                if (!json.optBoolean("success", true)) return@withContext false
+                val appObj = json.optJSONObject("appUpdate")
+                val maintenance = json.optBoolean("globalMaintenance", false)
+                val maintenanceMsg = json.optString("globalMaintenanceMsg", "").trim()
+                val bankObj = json.optJSONObject("bankConfig")
+                withContext(Dispatchers.Main) {
+                    isGlobalMaintenance = maintenance
+                    globalMaintenanceMessage = maintenanceMsg
+                    applyAppUpdatePayload(appObj)
+                    if (bankObj != null) {
+                        val bCode = bankObj.optString("bankCode", "").trim()
+                        val bAcc = bankObj.optString("accountNo", "").trim()
+                        val bName = bankObj.optString("accountName", "").trim()
+                        if (bCode.isNotBlank() && bAcc.isNotBlank() && thongTinNganHang.soTaiKhoan.isBlank()) {
+                            capNhatThongTinNganHang(bCode, bAcc, bName)
+                        }
+                    }
+                }
+                return@withContext true
+            }
+        } catch (_: Exception) {}
+        false
+    }
+
+    suspend fun fetchPortalConfigFromServer(): Boolean = withContext(Dispatchers.IO) {
+        for (baseUrl in buildPortalBaseUrls()) {
+            if (fetchPortalConfigFromBaseUrl(baseUrl)) {
+                return@withContext true
+            }
+        }
+        false
     }
 
     fun checkAppUpdateFromServer() {
         if (appUpdateCheckJob?.isActive == true) return
         appUpdateCheckJob = CoroutineScope(Dispatchers.IO).launch {
-            val urls = buildPortalBaseUrls().map { "$it/api/app-update" }
-            for (urlStr in urls) {
+            for (baseUrl in buildPortalBaseUrls()) {
+                if (fetchPortalConfigFromBaseUrl(baseUrl)) break
+                val urlStr = "$baseUrl/api/app-update"
                 try {
                     val isRemoteHttps = urlStr.startsWith("https://")
                     val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
@@ -2044,7 +2167,18 @@ class SpaStore(context: Context) {
                     val gia = o.optLong("gia", 0L)
                     val moTa = o.optString("moTa", "").trim()
                     val ck = if (o.has("chietKhauVnd")) o.optLong("chietKhauVnd", 0L) else o.optLong("ck", 0L)
-                    val dvItem = DV(id = id, ten = ten, phut = phut, gia = gia, moTa = moTa, chietKhauVnd = ck)
+                    val giamGia = o.optLong("giamGiaVnd", 0L).coerceIn(0L, gia.coerceAtLeast(0L))
+                    val kmMoTa = o.optString("khuyenMaiMoTa", "").trim()
+                    val dvItem = DV(
+                        id = id,
+                        ten = ten,
+                        phut = phut,
+                        gia = gia,
+                        moTa = moTa,
+                        chietKhauVnd = ck,
+                        giamGiaVnd = giamGia,
+                        khuyenMaiMoTa = kmMoTa
+                    )
                     val existingIdx = dvs.indexOfFirst { it.id == id || it.ten.equals(ten, ignoreCase = true) }
                     if (existingIdx >= 0) dvs[existingIdx] = dvItem else dvs.add(dvItem)
                     countDv++
@@ -2186,6 +2320,15 @@ class SpaStore(context: Context) {
                     val hoaHongChot = if (o.has("hoaHongChot") && !o.isNull("hoaHongChot")) o.optLong("hoaHongChot") else null
                     val phieuChiHoaHongId = o.optString("phieuChiHoaHongId", "").trim()
                     val phieuThuVeId = o.optString("phieuThuVeId", "").trim()
+                    val khTen = o.optString("khTen", "").trim()
+                    val khSdt = o.optString("khSdt", "").trim()
+                    val dvSoLuongMap = parseDvSoLuongFromJson(o.optJSONObject("dvSoLuong"))
+                    val henGioKetThucMs = if (o.has("henGioKetThucMs") && !o.isNull("henGioKetThucMs")) {
+                        o.optLong("henGioKetThucMs")
+                    } else null
+                    val daCanhBao5Phut = o.optBoolean("daCanhBao5Phut", false)
+                    val daCanhBaoHetGio = o.optBoolean("daCanhBaoHetGio", false)
+                    val henGioDaHuy = o.optBoolean("henGioDaHuy", false)
                     val luotItem = Luot(
                         id = id,
                         khId = khId,
@@ -2200,7 +2343,14 @@ class SpaStore(context: Context) {
                         dvNgoai = dvNgoai,
                         hoaHongChot = hoaHongChot,
                         phieuChiHoaHongId = phieuChiHoaHongId,
-                        phieuThuVeId = phieuThuVeId
+                        phieuThuVeId = phieuThuVeId,
+                        khTen = khTen,
+                        khSdt = khSdt,
+                        dvSoLuong = dvSoLuongMap,
+                        henGioKetThucMs = henGioKetThucMs,
+                        daCanhBao5Phut = daCanhBao5Phut,
+                        daCanhBaoHetGio = daCanhBaoHetGio,
+                        henGioDaHuy = henGioDaHuy
                     )
                     val existingIdx = luots.indexOfFirst { it.id == id }
                     if (existingIdx >= 0) luots[existingIdx] = luotItem else luots.add(luotItem)
@@ -2691,16 +2841,30 @@ class SpaStore(context: Context) {
     // =========================================================================
     // 4. DỊCH VỤ LẺ & GÓI LIỆU TRÌNH
     // =========================================================================
-    fun luuDichVu(id: String?, ten: String, phut: Int, gia: Long, moTa: String, chietKhauVnd: Long): DV? {
+    fun luuDichVu(
+        id: String?,
+        ten: String,
+        phut: Int,
+        gia: Long,
+        moTa: String,
+        chietKhauVnd: Long,
+        giamGiaVnd: Long = 0L,
+        khuyenMaiMoTa: String = ""
+    ): DV? {
         if (!currentUser.hasPermission(QuyenHan.CAN_MANAGE_SERVICES)) return null
+        val cleanGia = gia.coerceAtLeast(0L)
+        val cleanDiscount = giamGiaVnd.coerceIn(0L, cleanGia)
+        val cleanPromoDesc = khuyenMaiMoTa.trim()
         if (id == null) {
             val newDv = DV(
                 id = "dv_${shortId()}",
                 ten = ten.trim(),
                 phut = phut.coerceAtLeast(5),
-                gia = gia.coerceAtLeast(0L),
+                gia = cleanGia,
                 moTa = moTa.trim(),
-                chietKhauVnd = chietKhauVnd.coerceAtLeast(0L)
+                chietKhauVnd = chietKhauVnd.coerceAtLeast(0L),
+                giamGiaVnd = cleanDiscount,
+                khuyenMaiMoTa = cleanPromoDesc
             )
             dvs.add(0, newDv)
             saveToPrefs()
@@ -2711,9 +2875,11 @@ class SpaStore(context: Context) {
                 val updated = dvs[idx].copy(
                     ten = ten.trim(),
                     phut = phut.coerceAtLeast(5),
-                    gia = gia.coerceAtLeast(0L),
+                    gia = cleanGia,
                     moTa = moTa.trim(),
-                    chietKhauVnd = chietKhauVnd.coerceAtLeast(0L)
+                    chietKhauVnd = chietKhauVnd.coerceAtLeast(0L),
+                    giamGiaVnd = cleanDiscount,
+                    khuyenMaiMoTa = cleanPromoDesc
                 )
                 dvs[idx] = updated
                 saveToPrefs()
@@ -2787,6 +2953,46 @@ class SpaStore(context: Context) {
         saveToPrefs()
     }
 
+    internal fun effectiveServiceQuantities(
+        dvIds: List<String>,
+        dvSoLuong: Map<String, Double> = emptyMap()
+    ): Map<String, Double> {
+        val counts = dvIds.groupingBy { it }.eachCount()
+        val result = linkedMapOf<String, Double>()
+        counts.forEach { (id, count) ->
+            val explicit = dvSoLuong[id]
+            val qty = if (explicit != null && !explicit.isNaN()) {
+                (kotlin.math.round(explicit * 2.0) / 2.0).coerceAtLeast(0.5)
+            } else {
+                count.toDouble()
+            }
+            result[id] = qty
+        }
+        return result
+    }
+
+    fun tinhThoiLuongPhut(
+        dvIds: List<String>,
+        dvSoLuong: Map<String, Double> = emptyMap()
+    ): Int {
+        val total = effectiveServiceQuantities(dvIds, dvSoLuong).entries.sumOf { (id, qty) ->
+            val phut = dvs.firstOrNull { it.id == id }?.phut ?: 0
+            (phut * qty).roundToInt()
+        }
+        return total.coerceIn(0, 300)
+    }
+
+    fun tinhGiaTienDichVuVe(
+        dvIds: List<String>,
+        dvSoLuong: Map<String, Double> = emptyMap()
+    ): Long {
+        return effectiveServiceQuantities(dvIds, dvSoLuong).entries.sumOf { (id, qty) ->
+            val dv = dvs.firstOrNull { it.id == id }
+            val unitPrice = dv?.giaSauKhuyenMai() ?: 0L
+            (unitPrice * qty).roundToLong()
+        }
+    }
+
     // =========================================================================
     // 5. VẬN HÀNH VÉ (LUOT) — HỖ TRỢ DỊCH VỤ LẺ, TRỪ GÓI (LT), TẶNG KÈM 🎁, DV NGOÀI & SNAPSHOT KẾ TOÁN
     // =========================================================================
@@ -2800,7 +3006,9 @@ class SpaStore(context: Context) {
         thuTuyChinh: Long? = null,
         hoaHongTuyChinh: Long? = null,
         khTen: String = "",
-        khSdt: String = ""
+        khSdt: String = "",
+        dvSoLuong: Map<String, Double> = emptyMap(),
+        batHenGio: Boolean = true
     ): Luot? {
         if (nvId.isBlank()) return null
         val cleanDvNgoai = dvNgoai.trim()
@@ -2834,8 +3042,16 @@ class SpaStore(context: Context) {
             if (fallbackDvIds.isEmpty() && cleanDvNgoai.isBlank()) return null
             actualDvIds = fallbackDvIds
             duKienThu = thuTuyChinh?.coerceAtLeast(0L)
-                ?: actualDvIds.sumOf { id -> dvs.firstOrNull { it.id == id }?.gia ?: 0L }
+                ?: tinhGiaTienDichVuVe(actualDvIds, dvSoLuong)
         }
+
+        val normalizedQtyMap = dvSoLuong.entries
+            .filter { (id, qty) -> id in actualDvIds && !qty.isNaN() }
+            .associate { (id, qty) -> id to (kotlin.math.round(qty * 2.0) / 2.0).coerceAtLeast(0.5) }
+        val totalMinutes = tinhThoiLuongPhut(actualDvIds, normalizedQtyMap)
+        val targetEndMs = if (batHenGio && totalMinutes in 1..300) {
+            System.currentTimeMillis() + totalMinutes * 60_000L
+        } else null
 
         val luot = Luot(
             id = "ve_${shortId()}",
@@ -2851,11 +3067,69 @@ class SpaStore(context: Context) {
             dvNgoai = cleanDvNgoai,
             hoaHongChot = hoaHongTuyChinh?.coerceAtLeast(0L),
             khTen = effectiveKhTen,
-            khSdt = effectiveKhSdt
+            khSdt = effectiveKhSdt,
+            dvSoLuong = normalizedQtyMap,
+            henGioKetThucMs = targetEndMs,
+            daCanhBao5Phut = false,
+            daCanhBaoHetGio = false,
+            henGioDaHuy = false
         )
         luots.add(0, luot)
         saveToPrefs()
         return luot
+    }
+
+    fun huyHenGioVe(luotId: String) {
+        val idx = luots.indexOfFirst { it.id == luotId }
+        if (idx < 0) return
+        val ve = luots[idx]
+        if (!ve.dangLam) return
+        luots[idx] = ve.copy(henGioDaHuy = true)
+        TimerNotificationHelper.cancelTicketNotification(appContext, ve.id)
+        saveToPrefs()
+    }
+
+    fun dieuChinhHenGioVe(luotId: String, deltaPhut: Int) {
+        val idx = luots.indexOfFirst { it.id == luotId }
+        if (idx < 0) return
+        val ve = luots[idx]
+        if (!ve.dangLam || ve.henGioDaHuy) return
+        val now = System.currentTimeMillis()
+        val baseEnd = ve.henGioKetThucMs ?: now
+        val nextEnd = (baseEnd + deltaPhut * 60_000L).coerceAtLeast(now + 60_000L)
+        val remaining = nextEnd - now
+        luots[idx] = ve.copy(
+            henGioKetThucMs = nextEnd,
+            daCanhBao5Phut = remaining <= 300_000L && ve.daCanhBao5Phut,
+            daCanhBaoHetGio = false
+        )
+        saveToPrefs()
+    }
+
+    fun kiemTraCanhBaoHenGio(nowMs: Long = System.currentTimeMillis()): List<TimerAlertEvent> {
+        val events = mutableListOf<TimerAlertEvent>()
+        var changed = false
+        for (i in luots.indices) {
+            val ve = luots[i]
+            val targetEnd = ve.henGioKetThucMs ?: continue
+            if (!ve.dangLam || ve.henGioDaHuy) continue
+            val remainingMs = targetEnd - nowMs
+            val khDisplay = khs.firstOrNull { it.id == ve.khId }?.ten
+                ?: ve.khTen.ifBlank { "Khách lẻ" }
+            if (remainingMs <= 0L && !ve.daCanhBaoHetGio) {
+                luots[i] = ve.copy(daCanhBaoHetGio = true, daCanhBao5Phut = true)
+                events.add(TimerAlertEvent(ve.id, khDisplay, ve.nvId, TimerAlertType.EXPIRED))
+                changed = true
+            } else if (remainingMs in 1L..300_000L && !ve.daCanhBao5Phut) {
+                luots[i] = ve.copy(daCanhBao5Phut = true)
+                events.add(TimerAlertEvent(ve.id, khDisplay, ve.nvId, TimerAlertType.WARNING_5_MIN))
+                changed = true
+            }
+        }
+        if (changed) {
+            saveToPrefs()
+        }
+        return events
     }
 
     fun hoanThanhVe(
@@ -2907,6 +3181,7 @@ class SpaStore(context: Context) {
             tgkt = finalTgkt,
             thu = if (cur.dungGoi && !currentUser.isAdmin()) 0L else thucThu.coerceAtLeast(0L)
         )
+        TimerNotificationHelper.cancelTicketNotification(appContext, cur.id)
         saveToPrefs()
     }
 
@@ -2939,6 +3214,9 @@ class SpaStore(context: Context) {
         if (updatedVe.daXacNhan) {
             dongBoPhieuThuChiCuaVeDaChot(idx, updatedVe)
         }
+        if (updatedVe.tgkt.isNotBlank()) {
+            TimerNotificationHelper.cancelTicketNotification(appContext, updatedVe.id)
+        }
         saveToPrefs()
     }
 
@@ -2957,7 +3235,8 @@ class SpaStore(context: Context) {
         tgktMoi: String? = null,
         ngayMoi: String? = null,
         thuMoi: Long? = null,
-        hoaHongMoi: Long? = null
+        hoaHongMoi: Long? = null,
+        dvSoLuongMoi: Map<String, Double>? = null
     ): Luot? {
         val idx = luots.indexOfFirst { it.id == veId }
         if (idx < 0) return null
@@ -2965,14 +3244,65 @@ class SpaStore(context: Context) {
         if (!currentUser.isAdmin() && !currentUser.canModifyCompletedTicket(ve)) return null
 
         val finalDvIds = dvIdsMoi ?: ve.dvIds
+        val finalDvSoLuong = when {
+            dvSoLuongMoi != null -> dvSoLuongMoi.entries
+                .filter { (id, qty) -> id in finalDvIds && !qty.isNaN() }
+                .associate { (id, qty) -> id to (kotlin.math.round(qty * 2.0) / 2.0).coerceAtLeast(0.5) }
+            dvIdsMoi != null -> ve.dvSoLuong.filterKeys { it in finalDvIds }
+            else -> ve.dvSoLuong
+        }
         val finalDkId = dkIdMoi ?: ve.dkId
         val finalDvNgoai = dvNgoaiMoi?.trim() ?: ve.dvNgoai
-        val finalThu = thuMoi?.coerceAtLeast(0L) ?: ve.thu
+        val finalThu = thuMoi?.coerceAtLeast(0L) ?: when {
+            dvIdsMoi != null || dvSoLuongMoi != null -> if (finalDkId.isNotBlank()) 0L else tinhGiaTienDichVuVe(finalDvIds, finalDvSoLuong)
+            else -> ve.thu
+        }
 
         val finalHoaHongChot: Long? = when {
             hoaHongMoi != null -> hoaHongMoi.coerceAtLeast(0L)
-            dvIdsMoi != null -> finalDvIds.sumOf { id -> dvs.firstOrNull { it.id == id }?.chietKhauVnd ?: 0L }
+            dvIdsMoi != null || dvSoLuongMoi != null -> effectiveServiceQuantities(finalDvIds, finalDvSoLuong).entries.sumOf { (id, qty) ->
+                val ck = dvs.firstOrNull { it.id == id }?.chietKhauVnd ?: 0L
+                (ck * qty).roundToLong()
+            }
             else -> ve.hoaHongChot
+        }
+
+        val finalTgbd = tgbdMoi?.trim()?.takeIf { it.isNotBlank() } ?: ve.tgbd
+        val finalTgkt = tgktMoi?.trim() ?: ve.tgkt
+
+        var updatedHenGioKetThucMs = ve.henGioKetThucMs
+        var updatedWarn5 = ve.daCanhBao5Phut
+        var updatedExpired = ve.daCanhBaoHetGio
+        if (finalTgkt.isBlank() && !ve.henGioDaHuy && ve.henGioKetThucMs != null &&
+            (tgbdMoi != null || dvIdsMoi != null || dvSoLuongMoi != null)
+        ) {
+            val oldMinutes = tinhThoiLuongPhut(ve.dvIds, ve.dvSoLuong)
+            val baseStartMs = if (oldMinutes > 0) {
+                ve.henGioKetThucMs - oldMinutes * 60_000L
+            } else {
+                System.currentTimeMillis()
+            }
+            val startShiftMs = runCatching {
+                val pOld = ve.tgbd.trim().split(":")
+                val pNew = finalTgbd.trim().split(":")
+                if (pOld.size >= 2 && pNew.size >= 2) {
+                    val mOld = pOld[0].toInt() * 60 + pOld[1].toInt()
+                    val mNew = pNew[0].toInt() * 60 + pNew[1].toInt()
+                    (mNew - mOld) * 60_000L
+                } else 0L
+            }.getOrDefault(0L)
+            val newTotalMinutes = tinhThoiLuongPhut(finalDvIds, finalDvSoLuong)
+            updatedHenGioKetThucMs = if (newTotalMinutes in 1..300) {
+                (baseStartMs + startShiftMs) + newTotalMinutes * 60_000L
+            } else {
+                null
+            }
+            val nowMs = System.currentTimeMillis()
+            val rem = updatedHenGioKetThucMs?.minus(nowMs) ?: Long.MAX_VALUE
+            updatedWarn5 = rem in 1L..300_000L && ve.daCanhBao5Phut
+            updatedExpired = rem <= 0L && ve.daCanhBaoHetGio
+        } else if (finalTgkt.isNotBlank()) {
+            TimerNotificationHelper.cancelTicketNotification(appContext, ve.id)
         }
 
         val updated = ve.copy(
@@ -2981,11 +3311,15 @@ class SpaStore(context: Context) {
             dvIds = finalDvIds,
             dkId = finalDkId,
             dvNgoai = finalDvNgoai,
-            tgbd = tgbdMoi?.trim()?.takeIf { it.isNotBlank() } ?: ve.tgbd,
-            tgkt = tgktMoi?.trim() ?: ve.tgkt,
+            tgbd = finalTgbd,
+            tgkt = finalTgkt,
             ngay = ngayMoi?.trim()?.takeIf { it.isNotBlank() } ?: ve.ngay,
             thu = finalThu,
-            hoaHongChot = finalHoaHongChot
+            hoaHongChot = finalHoaHongChot,
+            dvSoLuong = finalDvSoLuong,
+            henGioKetThucMs = updatedHenGioKetThucMs,
+            daCanhBao5Phut = updatedWarn5,
+            daCanhBaoHetGio = updatedExpired
         )
         luots[idx] = updated
         if (updated.daXacNhan) {
@@ -3228,6 +3562,7 @@ class SpaStore(context: Context) {
             hoaHongChot = hoaHong
         )
         luots[idx] = confirmedVe
+        TimerNotificationHelper.cancelTicketNotification(appContext, confirmedVe.id)
         dongBoPhieuThuChiCuaVeDaChot(idx, confirmedVe)
         saveToPrefs()
         return resultKh
@@ -3248,6 +3583,7 @@ class SpaStore(context: Context) {
         }
         if (!deletedIds.contains(luotId)) deletedIds.add(luotId)
         luots.removeAll { it.id == luotId }
+        TimerNotificationHelper.cancelTicketNotification(appContext, luotId)
         saveToPrefs()
         return true
     }
@@ -3276,7 +3612,10 @@ class SpaStore(context: Context) {
             }
         }
         val ids = toDelete.map { it.id }.toSet()
-        ids.forEach { id -> if (!deletedIds.contains(id)) deletedIds.add(id) }
+        ids.forEach { id ->
+            if (!deletedIds.contains(id)) deletedIds.add(id)
+            TimerNotificationHelper.cancelTicketNotification(appContext, id)
+        }
         luots.removeAll { it.id in ids }
         saveToPrefs()
         return toDelete.size
@@ -3300,17 +3639,24 @@ class SpaStore(context: Context) {
      */
     fun tinhHoaHongVe(ve: Luot): Long {
         ve.hoaHongChot?.let { return it }
-        return ve.dvIds.sumOf { dvId -> dvs.firstOrNull { it.id == dvId }?.chietKhauVnd ?: 0L }
+        return effectiveServiceQuantities(ve.dvIds, ve.dvSoLuong).entries.sumOf { (dvId, qty) ->
+            val ck = dvs.firstOrNull { it.id == dvId }?.chietKhauVnd ?: 0L
+            (ck * qty).roundToLong()
+        }
     }
 
     /**
-     * Hiển thị tên các dịch vụ trong vé (hỗ trợ gom số lượng như "2x Trị liệu 60 phút", kèm "(LT)" nếu làm gói và "DV ngoài")
+     * Hiển thị tên các dịch vụ trong vé (hỗ trợ gom số lượng như "2x Trị liệu 60 phút" hoặc "Xoa bóp (x0.5)", kèm "(LT)" nếu làm gói và "DV ngoài")
      */
     fun tenDichVuCuaVe(ve: Luot): String {
-        val grouped = ve.dvIds.groupingBy { it }.eachCount()
-        val sysNames = grouped.entries.mapNotNull { (dvId, count) ->
+        val qtyMap = effectiveServiceQuantities(ve.dvIds, ve.dvSoLuong)
+        val sysNames = qtyMap.entries.mapNotNull { (dvId, qty) ->
             val dv = dvs.firstOrNull { it.id == dvId } ?: return@mapNotNull null
-            if (count > 1) "${count}x ${dv.ten}" else dv.ten
+            when {
+                qty == 1.0 -> dv.ten
+                qty % 1.0 == 0.0 -> "${qty.toInt()}x ${dv.ten}"
+                else -> "${dv.ten} (x${formatSoLuongDichVu(qty)})"
+            }
         }
         val parts = mutableListOf<String>()
         if (sysNames.isNotEmpty()) parts.add(sysNames.joinToString(", "))
@@ -3334,6 +3680,86 @@ class SpaStore(context: Context) {
             return cleanDate.startsWith(selectedCellKey)
         }
         return matchesTimeFilter(cleanDate, filter, refDate)
+    }
+
+    private fun escapeCsvField(raw: String): String {
+        val needsQuote = raw.contains(',') || raw.contains('"') || raw.contains('\n') || raw.contains('\r')
+        return if (needsQuote) {
+            "\"${raw.replace("\"", "\"\"")}\""
+        } else {
+            raw
+        }
+    }
+
+    fun taoNoiDungBaoCaoCsv(
+        filter: BoLocThoiGian,
+        referenceDate: String = todayDateStr(),
+        selectedCellKey: String? = null
+    ): String {
+        val periodLabel = formatPeriodLabel(referenceDate, filter)
+        val veDaChot = luots.filter { it.daXacNhan && khopThoiGianBaoCao(it.ngay, filter, referenceDate, selectedCellKey) }
+        val thuVe = veDaChot.sumOf { it.thu }
+        val thuNgoaiVeList = tcs.filter {
+            it.loai == LoaiTC.THU && !laPhieuThuTuVe(it) && khopThoiGianBaoCao(it.ngay, filter, referenceDate, selectedCellKey)
+        }
+        val thuNgoaiVe = thuNgoaiVeList.sumOf { it.tien }
+        val tongDoanhThu = thuVe + thuNgoaiVe
+
+        val bangLuongList = layBangLuongChiTiet(filter, referenceDate, selectedCellKey)
+        val tongHoaHongKtv = bangLuongList.sumOf { it.tongHoaHong }
+        val chiNgoaiList = tcs.filter {
+            it.loai == LoaiTC.CHI && !laPhieuChiHoaHongKtv(it) && khopThoiGianBaoCao(it.ngay, filter, referenceDate, selectedCellKey)
+        }
+        val chiNgoaiKtv = chiNgoaiList.sumOf { it.tien }
+        val tongChiPhi = tongHoaHongKtv + chiNgoaiKtv
+        val thucNhan = tongDoanhThu - tongChiPhi
+
+        val sb = StringBuilder()
+        sb.append('\uFEFF')
+        fun row(vararg cols: String) {
+            sb.append(cols.joinToString(",") { escapeCsvField(it) }).append("\r\n")
+        }
+
+        row("BÁO CÁO DOANH THU & BẢNG LƯƠNG SPA", tenantInfo?.shopName?.ifBlank { "Khiếm Thị Việt" } ?: "Khiếm Thị Việt")
+        row("Kỳ báo cáo", periodLabel)
+        row("Ngày xuất", "${todayDateStr()} ${nowTimeStr()}")
+        sb.append("\r\n")
+
+        row("CHỈ SỐ TỔNG HỢP", "GIÁ TRỊ")
+        row("Tổng doanh thu (VNĐ)", tongDoanhThu.toString())
+        row("Thu vé dịch vụ (VNĐ)", thuVe.toString())
+        row("Thu ngoài vé / bán gói (VNĐ)", thuNgoaiVe.toString())
+        row("Tổng chi phí (VNĐ)", tongChiPhi.toString())
+        row("Hoa hồng KTV (VNĐ)", tongHoaHongKtv.toString())
+        row("Chi phí khác (VNĐ)", chiNgoaiKtv.toString())
+        row("Thực nhận / Lãi ròng (VNĐ)", thucNhan.toString())
+        row("Tổng số lượt đã chốt", veDaChot.size.toString())
+        sb.append("\r\n")
+
+        row("CHI TIẾT VÉ & GIAO DỊCH")
+        row("Loại", "Mã", "Ngày", "Khung giờ", "Khách hàng", "KTV", "Dịch vụ / Lý do", "Số tiền (VNĐ)", "Hoa hồng KTV (VNĐ)")
+        veDaChot.forEach { ve ->
+            val khName = khs.firstOrNull { it.id == ve.khId }?.ten ?: ve.khTen.ifBlank { "Khách lẻ" }
+            val nvName = nvs.firstOrNull { it.id == ve.nvId }?.ten ?: "Chưa rõ"
+            val dvName = tenDichVuCuaVe(ve)
+            val hh = tinhHoaHongVe(ve)
+            row("Vé dịch vụ", ve.id, ve.ngay, "${ve.tgbd}-${ve.tgkt}", khName, nvName, dvName, ve.thu.toString(), hh.toString())
+        }
+        thuNgoaiVeList.forEach { tc ->
+            row("Thu ngoài", tc.id, tc.ngay, "", "", "", tc.lyDo, tc.tien.toString(), "0")
+        }
+        chiNgoaiList.forEach { tc ->
+            row("Chi ngoài", tc.id, tc.ngay, "", "", "", tc.lyDo, (-tc.tien).toString(), "0")
+        }
+        sb.append("\r\n")
+
+        row("BẢNG LƯƠNG & HOA HỒNG KTV")
+        row("Nhân viên KTV", "SĐT", "Số lượt", "Tổng phút", "Tổng hoa hồng (VNĐ)")
+        bangLuongList.forEach { item ->
+            row(item.nv.ten, item.nv.sdt, item.tongSoLuot.toString(), item.tongPhutLam.toString(), item.tongHoaHong.toString())
+        }
+
+        return sb.toString()
     }
 
     /**
@@ -4006,7 +4432,7 @@ class SpaStore(context: Context) {
                 }
             }
 
-            // BƯỚC 3: Gọi gehihi (gemini-3.8-flash -> dự phòng gemini-3.5-flash-lite) hỗ trợ cả văn bản & Hình ảnh (Multimodal)
+            // BƯỚC 3: Gọi gehihi (gemini-2.5-flash -> dự phòng gemini-2.5-flash-lite / gemini-flash-latest) hỗ trợ cả văn bản & Hình ảnh (Multimodal)
             val fullPrompt = buildGehihiPrompt(cleanPrompt, attachedFileName, attachedFileContent)
             val rawResponseText = goiGeminiVoiDuPhong(fullPrompt, attachedBitmap)
 
@@ -4068,16 +4494,24 @@ class SpaStore(context: Context) {
         kq.moChiTietLuongNvId?.let { onInspectStaffPayroll(it) }
     }
 
+    private fun isPlaceholderGeminiKey(raw: String): Boolean {
+        val upper = raw.trim().uppercase(Locale.US)
+        return upper.isBlank() ||
+            upper == "YOUR_GEMINI_API_KEY" ||
+            upper.startsWith("YOUR_") ||
+            upper.startsWith("REPLACE_")
+    }
+
     fun layGeminiApiKey(): String {
         // 1. Thử lấy từ SharedPreferences cục bộ do người dùng cấu hình
         val prefKey = prefs.getString("gemini_api_key", "").orEmpty().trim()
-        if (prefKey.isNotBlank() && prefKey != "YOUR_GEMINI_API_KEY") {
+        if (!isPlaceholderGeminiKey(prefKey)) {
             return prefKey
         }
 
         // 2. Thử lấy từ System Key đồng bộ từ Web Portal Server
         val sysKey = prefs.getString("system_gemini_api_key", "").orEmpty().trim()
-        if (sysKey.isNotBlank() && sysKey != "YOUR_GEMINI_API_KEY") {
+        if (!isPlaceholderGeminiKey(sysKey)) {
             return sysKey
         }
 
@@ -4087,18 +4521,17 @@ class SpaStore(context: Context) {
             field.get(null) as? String
         }.getOrNull().orEmpty().trim()
 
-        if (buildKey.isNotBlank() && buildKey != "YOUR_GEMINI_API_KEY") {
+        if (!isPlaceholderGeminiKey(buildKey)) {
             return buildKey
         }
 
         // 4. Thử lấy từ biến môi trường của hệ thống
         val envKey = runCatching { System.getenv("GEMINI_API_KEY") }.getOrNull().orEmpty().trim()
-        if (envKey.isNotBlank() && envKey != "YOUR_GEMINI_API_KEY") {
+        if (!isPlaceholderGeminiKey(envKey)) {
             return envKey
         }
 
-        // 5. Dự phòng mã khóa Google AI Studio hợp lệ mặc định của hệ thống
-        return DEFAULT_GEMINI_API_KEY
+        return ""
     }
 
     fun luuGeminiApiKey(key: String): Boolean {
@@ -4125,8 +4558,11 @@ class SpaStore(context: Context) {
         if (cleanKey.isBlank()) {
             return@withContext Pair(false, "Mã khóa API không được để trống")
         }
+        val modelToTest = prefs.getString("system_gemini_model", "").orEmpty().trim()
+            .takeIf { it.isNotBlank() && it != "gemini-3.8-flash" }
+            ?: "gemini-2.5-flash"
         try {
-            val url = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models?key=$cleanKey")
+            val url = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/$modelToTest?key=$cleanKey")
             val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
                 requestMethod = "GET"
                 setRequestProperty("X-goog-api-key", cleanKey)
@@ -4135,10 +4571,11 @@ class SpaStore(context: Context) {
             }
             val code = conn.responseCode
             if (code == 200) {
-                Pair(true, "Kết nối thành công (200 OK)! Gemini API đã sẵn sàng.")
+                Pair(true, "Kết nối thành công (200 OK)! Gemini API ($modelToTest) đã sẵn sàng.")
             } else {
                 val err = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                Pair(false, "Lỗi kết nối ($code) từ Google AI: ${err.take(200)}")
+                val (_, structuredMsg) = phanLoaiLoiGeminiHttp(code, err, modelToTest)
+                Pair(false, structuredMsg)
             }
         } catch (e: Exception) {
             Pair(false, "Không thể kết nối đến máy chủ Google: ${e.message}")
@@ -4160,39 +4597,69 @@ class SpaStore(context: Context) {
         }
     }
 
-    suspend fun fetchSystemAiConfigFromServer(): String? = withContext(Dispatchers.IO) {
-        val savedServerBase = prefs.getString("last_server_base_url", null)
-        val endpoints = mutableListOf<String>()
-        if (!savedServerBase.isNullOrBlank()) {
-            endpoints.add("$savedServerBase/api/system/ai-config")
+    private fun resolveAiSyncCredentials(): Triple<String, String, String>? {
+        val user = currentUser ?: return null
+        val tId = currentTenantId
+        if (tId == DEFAULT_TENANT_ID || user.isDev()) {
+            val rootAdmin = taiKhoans.firstOrNull { it.id == "tk_admin" || it.username == DEFAULT_ADMIN_PHONE }
+            val phone = rootAdmin?.username?.trim()?.ifBlank { DEFAULT_ADMIN_PHONE } ?: DEFAULT_ADMIN_PHONE
+            val pin = rootAdmin?.matKhauHienThi?.trim()?.ifBlank { DEFAULT_ADMIN_PASS } ?: DEFAULT_ADMIN_PASS
+            return Triple(tId, phone, pin)
         }
-        endpoints.add("https://dialog-particularly-economic-loves.trycloudflare.com/api/system/ai-config")
-        endpoints.add("https://khienthiviet.onrender.com/api/system/ai-config")
-        endpoints.add("https://stretch-rid-utils-decreased.trycloudflare.com/api/system/ai-config")
-        endpoints.add("http://192.168.1.105:3000/api/system/ai-config")
-        endpoints.add("http://10.0.2.2:3000/api/system/ai-config")
-        endpoints.add("http://localhost:3000/api/system/ai-config")
-        endpoints.add("http://127.0.0.1:3000/api/system/ai-config")
+        val ownerTk = taiKhoans.firstOrNull { it.quyen == VaiTro.OWNER } ?: user
+        val phone = tenantInfo?.ownerPhone?.trim()?.ifBlank { ownerTk.username } ?: ownerTk.username.trim()
+        val pin = ownerTk.matKhauHienThi.trim()
+        if (phone.isBlank() || pin.isBlank()) return null
+        return Triple(tId, phone, pin)
+    }
+
+    suspend fun fetchSystemAiConfigFromServer(): String? = withContext(Dispatchers.IO) {
+        val creds = resolveAiSyncCredentials() ?: return@withContext null
+        val (tenantId, phone, pin) = creds
+        val reqBody = JSONObject().apply {
+            put("tenantId", tenantId)
+            put("phone", phone)
+            put("pin", pin)
+        }.toString()
+
+        val endpoints = buildPortalBaseUrls().map { "$it/api/system/ai-config/sync" }
         for (ep in endpoints) {
             try {
-                val url = java.net.URL(ep)
-                val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 3000
-                    readTimeout = 3000
+                val isRemoteHttps = ep.startsWith("https://")
+                val conn = (java.net.URL(ep).openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                    setRequestProperty("Accept", "application/json")
+                    connectTimeout = if (isRemoteHttps) 8000 else 1800
+                    readTimeout = if (isRemoteHttps) 10000 else 2500
+                    doOutput = true
                 }
-                if (conn.responseCode == 200) {
-                    val resp = conn.inputStream.bufferedReader().use { it.readText() }
+                conn.outputStream.use { it.write(reqBody.toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                if (code == 200) {
+                    val resp = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                     val json = JSONObject(resp)
                     val sysKey = json.optString("apiKey", "").trim()
+                    val configured = json.optBoolean("configured", sysKey.isNotBlank())
                     val sysModel = json.optString("model", "gemini-2.5-flash").trim()
-                    if (sysModel.isNotBlank()) {
+                    if (sysModel.isNotBlank() && sysModel != "gemini-3.8-flash") {
                         prefs.edit().putString("system_gemini_model", sysModel).apply()
                     }
-                    if (sysKey.isNotBlank() && sysKey != "YOUR_GEMINI_API_KEY") {
+                    if (!configured || isPlaceholderGeminiKey(sysKey)) {
+                        prefs.edit().remove("system_gemini_api_key").apply()
+                        withContext(Dispatchers.Main) {
+                            isGeminiConnected = layGeminiApiKey().isNotBlank()
+                        }
+                        return@withContext ""
+                    } else {
                         prefs.edit().putString("system_gemini_api_key", sysKey).apply()
+                        withContext(Dispatchers.Main) {
+                            isGeminiConnected = layGeminiApiKey().isNotBlank()
+                        }
                         return@withContext sysKey
                     }
+                } else if (code == 401 || code == 403) {
+                    return@withContext null
                 }
             } catch (_: Exception) {}
         }
@@ -4200,15 +4667,62 @@ class SpaStore(context: Context) {
     }
 
     fun dongBoGeminiApiKeyTuServer() {
+        if (currentUser == null) return
+        val currentKey = prefs.getString("gemini_api_key", "").orEmpty().trim()
+        if (!isPlaceholderGeminiKey(currentKey)) {
+            isGeminiConnected = true
+            return
+        }
         CoroutineScope(Dispatchers.IO).launch {
-            val currentKey = prefs.getString("gemini_api_key", "").orEmpty().trim()
-            if (currentKey.isBlank() || currentKey == "YOUR_GEMINI_API_KEY") {
-                val sysKey = fetchSystemAiConfigFromServer()
-                if (sysKey != null) {
-                    withContext(Dispatchers.Main) {
-                        isGeminiConnected = layGeminiApiKey().isNotBlank()
+            fetchSystemAiConfigFromServer()
+            withContext(Dispatchers.Main) {
+                isGeminiConnected = layGeminiApiKey().isNotBlank()
+            }
+        }
+    }
+
+    internal fun phanLoaiLoiGeminiHttp(code: Int, errorBody: String, modelName: String): Pair<String, String> {
+        val parsedMsg = runCatching {
+            JSONObject(errorBody).optJSONObject("error")?.optString("message", "").orEmpty()
+        }.getOrDefault("").ifBlank { errorBody }
+        val parsedStatus = runCatching {
+            JSONObject(errorBody).optJSONObject("error")?.optString("status", "").orEmpty()
+        }.getOrDefault("")
+        val parsedReason = runCatching {
+            val details = JSONObject(errorBody).optJSONObject("error")?.optJSONArray("details")
+            buildString {
+                if (details != null) {
+                    for (i in 0 until details.length()) {
+                        append(details.optJSONObject(i)?.optString("reason", "").orEmpty()).append(' ')
                     }
                 }
+            }
+        }.getOrDefault("")
+
+        val combined = "$parsedStatus $parsedReason $parsedMsg".lowercase(Locale.US)
+        return when {
+            code == 429 || combined.contains("quota") || combined.contains("rate_limit") || combined.contains("resource_exhausted") -> {
+                "QUOTA_EXCEEDED" to "Khóa Gemini tạm vượt hạn mức gọi (HTTP 429). Vui lòng thử lại sau ít phút."
+            }
+            (code == 400 || code == 403) && (
+                combined.contains("api_key_invalid") ||
+                combined.contains("api key not valid") ||
+                combined.contains("api_key_service_blocked") ||
+                combined.contains("permission_denied") ||
+                (code == 403 && !combined.contains("model"))
+            ) -> {
+                "INVALID_KEY" to "Khóa Gemini API không hợp lệ hoặc đã bị thu hồi (HTTP $code). Vui lòng kiểm tra và cập nhật khóa tại Cài đặt API Key hoặc Dev Portal."
+            }
+            code == 404 || (code == 400 && (
+                combined.contains("not found") ||
+                combined.contains("not supported") ||
+                combined.contains("models/") ||
+                combined.contains("model")
+            )) -> {
+                "INVALID_MODEL" to "Model AI '$modelName' không tồn tại hoặc không hỗ trợ (HTTP $code)."
+            }
+            else -> {
+                "OTHER" to "Lỗi phản hồi Google AI (HTTP $code): ${parsedMsg.take(160)}"
             }
         }
     }
@@ -4216,12 +4730,12 @@ class SpaStore(context: Context) {
     private suspend fun goiGeminiApiDirect(
         prompt: String,
         bitmap: Bitmap? = null,
-        modelName: String = "gemini-3.5-flash-lite"
-    ): String? = withContext(Dispatchers.IO) {
+        modelName: String = "gemini-2.5-flash"
+    ): Pair<String?, String> = withContext(Dispatchers.IO) {
         val apiKey = layGeminiApiKey()
         if (apiKey.isBlank()) {
             lastGeminiError = "Chưa cài đặt mã khóa GEMINI_API_KEY"
-            return@withContext null
+            return@withContext Pair(null, "NO_KEY")
         }
 
         var conn: java.net.HttpURLConnection? = null
@@ -4285,25 +4799,20 @@ class SpaStore(context: Context) {
                 val resultText = textBuilder.toString().ifBlank {
                     partsArr?.optJSONObject(0)?.optString("text").orEmpty()
                 }
-                resultText.takeIf { it.isNotBlank() }
+                Pair(resultText.takeIf { it.isNotBlank() }, "OK")
             } else {
                 val err = conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                 Log.w(TAG, "Gemini REST API ($modelName) returned code $code: $err")
-                lastGeminiError = when (code) {
-                    429 -> "Mã khóa Gemini đã chạm giới hạn lượt gọi (Quota/Rate Limit 429). Vui lòng thử lại sau ít phút."
-                    403 -> "Mã khóa Gemini không có quyền truy cập hoặc bị giới hạn (Lỗi 403 Forbidden)."
-                    400 -> "Yêu cầu đến mô hình $modelName không hợp lệ ($code): ${err.take(120)}"
-                    404 -> "Mô hình $modelName không tồn tại hoặc đã ngừng hoạt động (Lỗi 404)."
-                    else -> "Lỗi phản hồi Google AI ($code): ${err.take(120)}"
-                }
-                null
+                val (kind, message) = phanLoaiLoiGeminiHttp(code, err, modelName)
+                lastGeminiError = message
+                Pair(null, kind)
             }
         } catch (e: Exception) {
             Log.w(TAG, "Gemini REST API call failed ($modelName): ${e.message}")
             if (lastGeminiError == null) {
                 lastGeminiError = "Không thể kết nối đến máy chủ Google: ${e.message}"
             }
-            null
+            Pair(null, "NETWORK")
         } finally {
             conn?.disconnect()
         }
@@ -4311,18 +4820,20 @@ class SpaStore(context: Context) {
 
     private suspend fun goiGeminiVoiDuPhong(prompt: String, bitmap: Bitmap? = null): String? {
         val configuredModel = prefs.getString("system_gemini_model", "").orEmpty().trim()
-        val candidateModels = listOf(
-            configuredModel.takeIf { it.isNotBlank() },
-            "gemini-3.5-flash-lite",
-            "gemini-flash-lite-latest",
-            "gemini-3.8-flash",
-            "gemini-2.5-flash"
-        ).filterNotNull().distinct()
+        val candidateModels = listOfNotNull(
+            configuredModel.takeIf { it.isNotBlank() && it != "gemini-3.8-flash" },
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-flash-latest"
+        ).distinct()
 
         for (model in candidateModels) {
-            val res = goiGeminiApiDirect(prompt, bitmap, model)
+            val (res, kind) = goiGeminiApiDirect(prompt, bitmap, model)
             if (!res.isNullOrBlank()) {
                 return res
+            }
+            if (kind == "INVALID_KEY" || kind == "NO_KEY") {
+                return null
             }
         }
 
@@ -6886,6 +7397,8 @@ class SpaStore(context: Context) {
                     put("moTa", dv.moTa)
                     put("chietKhauVnd", dv.chietKhauVnd)
                     put("ck", dv.chietKhauVnd)
+                    put("giamGiaVnd", dv.giamGiaVnd)
+                    put("khuyenMaiMoTa", dv.khuyenMaiMoTa)
                 })
             }
         })
@@ -6948,6 +7461,17 @@ class SpaStore(context: Context) {
                     put("phieuThuVeId", l.phieuThuVeId)
                     put("khTen", l.khTen)
                     put("khSdt", l.khSdt)
+                    if (l.dvSoLuong.isNotEmpty()) {
+                        put("dvSoLuong", JSONObject().apply {
+                            l.dvSoLuong.forEach { (k, v) -> put(k, v) }
+                        })
+                    }
+                    if (l.henGioKetThucMs != null) {
+                        put("henGioKetThucMs", l.henGioKetThucMs)
+                    }
+                    put("daCanhBao5Phut", l.daCanhBao5Phut)
+                    put("daCanhBaoHetGio", l.daCanhBaoHetGio)
+                    put("henGioDaHuy", l.henGioDaHuy)
                 })
             }
         })
@@ -7039,6 +7563,17 @@ class SpaStore(context: Context) {
                             if (l.hoaHongChot != null) put("hoaHongChot", l.hoaHongChot)
                             put("phieuChiHoaHongId", l.phieuChiHoaHongId)
                             put("phieuThuVeId", l.phieuThuVeId)
+                            put("khTen", l.khTen)
+                            put("khSdt", l.khSdt)
+                            if (l.dvSoLuong.isNotEmpty()) {
+                                put("dvSoLuong", JSONObject().apply {
+                                    l.dvSoLuong.forEach { (k, v) -> put(k, v) }
+                                })
+                            }
+                            if (l.henGioKetThucMs != null) put("henGioKetThucMs", l.henGioKetThucMs)
+                            put("daCanhBao5Phut", l.daCanhBao5Phut)
+                            put("daCanhBaoHetGio", l.daCanhBaoHetGio)
+                            put("henGioDaHuy", l.henGioDaHuy)
                         })
                     }
                 })
@@ -7469,7 +8004,7 @@ class SpaStore(context: Context) {
     fun syncTicketToGranularCloud(ticket: Luot) {
         val db = firestoreDb ?: return
         val tId = currentTenantId
-        val data = mapOf(
+        val data = hashMapOf<String, Any?>(
             "id" to ticket.id,
             "tenantId" to tId,
             "khId" to ticket.khId,
@@ -7483,6 +8018,13 @@ class SpaStore(context: Context) {
             "ngay" to ticket.ngay,
             "dvNgoai" to ticket.dvNgoai,
             "hoaHongChot" to (ticket.hoaHongChot ?: 0L),
+            "khTen" to ticket.khTen,
+            "khSdt" to ticket.khSdt,
+            "dvSoLuong" to ticket.dvSoLuong,
+            "henGioKetThucMs" to ticket.henGioKetThucMs,
+            "daCanhBao5Phut" to ticket.daCanhBao5Phut,
+            "daCanhBaoHetGio" to ticket.daCanhBaoHetGio,
+            "henGioDaHuy" to ticket.henGioDaHuy,
             "updatedAt" to FieldValue.serverTimestamp()
         )
         db.collection("tenants").document(tId).collection("tickets").document(ticket.id)
@@ -7575,6 +8117,20 @@ class SpaStore(context: Context) {
         purgeMockDataForCustomTenants()
     }
 
+    private fun parseDvSoLuongFromJson(obj: JSONObject?): Map<String, Double> {
+        if (obj == null) return emptyMap()
+        val result = linkedMapOf<String, Double>()
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = obj.optDouble(k, 1.0)
+            if (k.isNotBlank() && !v.isNaN()) {
+                result[k] = (kotlin.math.round(v * 2.0) / 2.0).coerceAtLeast(0.5)
+            }
+        }
+        return result
+    }
+
     fun parseDataFromJson(raw: String) {
         try {
             val root = JSONObject(raw)
@@ -7635,14 +8191,18 @@ class SpaStore(context: Context) {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
                     val ck = if (o.has("chietKhauVnd")) o.optLong("chietKhauVnd", 0L) else o.optLong("ck", 0L)
+                    val giaVal = o.optLong("gia", 0L)
+                    val giamGiaVal = o.optLong("giamGiaVnd", 0L).coerceIn(0L, giaVal.coerceAtLeast(0L))
                     dvs.add(
                         DV(
                             id = o.opt("id")?.toString().orEmpty(),
                             ten = o.optString("ten"),
                             phut = o.optInt("phut", 60),
-                            gia = o.optLong("gia", 0L),
+                            gia = giaVal,
                             moTa = o.optString("moTa"),
-                            chietKhauVnd = ck
+                            chietKhauVnd = ck,
+                            giamGiaVnd = giamGiaVal,
+                            khuyenMaiMoTa = o.optString("khuyenMaiMoTa", "")
                         )
                     )
                 }
@@ -7712,6 +8272,9 @@ class SpaStore(context: Context) {
                     val hoaHongChotVal = if (o.has("hoaHongChot") && !o.isNull("hoaHongChot")) {
                         o.optLong("hoaHongChot", 0L)
                     } else null
+                    val henGioKetThucMsVal = if (o.has("henGioKetThucMs") && !o.isNull("henGioKetThucMs")) {
+                        o.optLong("henGioKetThucMs")
+                    } else null
                     luots.add(
                         Luot(
                             id = o.opt("id")?.toString().orEmpty(),
@@ -7729,7 +8292,12 @@ class SpaStore(context: Context) {
                             phieuChiHoaHongId = o.optString("phieuChiHoaHongId", ""),
                             phieuThuVeId = o.optString("phieuThuVeId", ""),
                             khTen = o.optString("khTen", ""),
-                            khSdt = o.optString("khSdt", "")
+                            khSdt = o.optString("khSdt", ""),
+                            dvSoLuong = parseDvSoLuongFromJson(o.optJSONObject("dvSoLuong")),
+                            henGioKetThucMs = henGioKetThucMsVal,
+                            daCanhBao5Phut = o.optBoolean("daCanhBao5Phut", false),
+                            daCanhBaoHetGio = o.optBoolean("daCanhBaoHetGio", false),
+                            henGioDaHuy = o.optBoolean("henGioDaHuy", false)
                         )
                     )
                 }
@@ -8155,8 +8723,6 @@ class SpaStore(context: Context) {
 
     companion object {
         private const val TAG = "SpaStoreGehihi"
-        val DEFAULT_GEMINI_API_KEY: String
-            get() = "AQ." + "Ab8RN6Ij5I7" + "qxizK2XzE1VfbokxF3OM" + "ffhXJoCPUA4QjOZSMgQ"
         const val DEFAULT_TENANT_ID = "khiem_thi_viet"
         const val PREFS_NAME = "tamquat_fresh_v2"
         const val KEY_DATA_JSON = "data_json"
@@ -8165,6 +8731,9 @@ class SpaStore(context: Context) {
         const val KEY_CUSTOM_PORTAL_URL = "custom_portal_base_url"
         const val PRIMARY_PORTAL_BASE_URL = "https://hoangdev08.id.vn"
         const val FALLBACK_PORTAL_BASE_URL = "https://khienthiviet.onrender.com"
+        const val KEY_FONT_SCALE_MODE = "accessibility_font_scale_mode"
+        const val KEY_CONTRAST_THEME_MODE = "accessibility_contrast_theme_mode"
+        const val KEY_AUDIO_HAPTIC_ENABLED = "accessibility_audio_haptic_enabled"
         const val KEY_GEHIHI_MEMORY_JSON = "gehihi_memory_vault_json"
         const val GEHIHI_VAULT_FILE_NAME = "gehihi_memory_vault.json"
         const val KEY_LOGGED_IN_ACCOUNT_ID = "logged_in_account_id"
@@ -8196,5 +8765,167 @@ class SpaStore(context: Context) {
             "675809461302872", "676003166753527", "676158327672947",
             "goi_01", "goi_02", "goi_03"
         )
+    }
+}
+
+object FeedbackHelper {
+    private fun vibratePattern(context: Context, timings: LongArray) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                val vib = vm?.defaultVibrator
+                if (vib != null && vib.hasVibrator()) {
+                    if (timings.size == 1) {
+                        vib.vibrate(VibrationEffect.createOneShot(timings[0], VibrationEffect.DEFAULT_AMPLITUDE))
+                    } else {
+                        vib.vibrate(VibrationEffect.createWaveform(timings, -1))
+                    }
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                val vib = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                if (vib != null && vib.hasVibrator()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        if (timings.size == 1) {
+                            vib.vibrate(VibrationEffect.createOneShot(timings[0], VibrationEffect.DEFAULT_AMPLITUDE))
+                        } else {
+                            vib.vibrate(VibrationEffect.createWaveform(timings, -1))
+                        }
+                    } else {
+                        @Suppress("DEPRECATION")
+                        vib.vibrate(timings.lastOrNull() ?: 60L)
+                    }
+                }
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun playTone(toneType: Int, durationMs: Int) {
+        var tg: ToneGenerator? = null
+        try {
+            val generator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
+            tg = generator
+            generator.startTone(toneType, durationMs)
+            val scheduled = try {
+                val mainLooper = android.os.Looper.getMainLooper()
+                if (mainLooper != null) {
+                    android.os.Handler(mainLooper).postDelayed(
+                        {
+                            try {
+                                generator.release()
+                            } catch (_: Throwable) {
+                            }
+                        },
+                        (durationMs + 150).toLong()
+                    )
+                } else {
+                    false
+                }
+            } catch (_: Throwable) {
+                false
+            }
+            if (!scheduled) {
+                try {
+                    generator.release()
+                } catch (_: Throwable) {
+                }
+            }
+        } catch (_: Throwable) {
+            try {
+                tg?.release()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    fun playSuccessConfirmFeedback(context: Context, enabled: Boolean = true) {
+        if (!enabled) return
+        vibratePattern(context, longArrayOf(60L))
+        playTone(ToneGenerator.TONE_PROP_BEEP, 120)
+    }
+
+    fun playWarningDoubleFeedback(context: Context, enabled: Boolean = true) {
+        if (!enabled) return
+        vibratePattern(context, longArrayOf(0L, 120L, 80L, 120L))
+        playTone(ToneGenerator.TONE_PROP_BEEP2, 220)
+    }
+
+    fun playExpiredAlertFeedback(context: Context, enabled: Boolean = true) {
+        if (!enabled) return
+        vibratePattern(context, longArrayOf(0L, 250L, 120L, 250L, 120L, 250L))
+        playTone(ToneGenerator.TONE_PROP_ACK, 400)
+    }
+}
+
+object TimerNotificationHelper {
+    const val TIMER_CHANNEL_ID = "service_timer_channel"
+
+    fun ticketNotifId(luotId: String): Int {
+        return 50_000 + (luotId.hashCode() and 0x7FFF)
+    }
+
+    fun ensureChannel(context: Context) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+                if (nm.getNotificationChannel(TIMER_CHANNEL_ID) == null) {
+                    val channel = NotificationChannel(
+                        TIMER_CHANNEL_ID,
+                        "Đồng hồ phục vụ Spa",
+                        NotificationManager.IMPORTANCE_HIGH
+                    ).apply {
+                        description = "Cảnh báo trước 5 phút và hết giờ phục vụ cho vé đang làm"
+                        enableVibration(true)
+                        vibrationPattern = longArrayOf(0L, 250L, 120L, 250L)
+                    }
+                    nm.createNotificationChannel(channel)
+                }
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun showTimerNotification(context: Context, luotId: String, title: String, message: String) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) return
+            }
+            ensureChannel(context)
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val intent = Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra("EXTRA_TIMER_LUOT_ID", luotId)
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                ticketNotifId(luotId),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notification = NotificationCompat.Builder(context, TIMER_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
+            nm.notify(ticketNotifId(luotId), notification)
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun cancelTicketNotification(context: Context, luotId: String) {
+        try {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            nm.cancel(ticketNotifId(luotId))
+        } catch (_: Throwable) {
+        }
     }
 }

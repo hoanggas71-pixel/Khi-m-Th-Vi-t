@@ -7,6 +7,7 @@ const assert = require('assert');
 const PORT = 3099;
 const SANDBOX_TENANTS_FILE = path.join(__dirname, 'test_tenants_sandbox.json');
 const SANDBOX_CONFIG_FILE = path.join(__dirname, 'test_portal_config_sandbox.json');
+const SANDBOX_AI_CONFIG_FILE = path.join(__dirname, 'test_ai_config_sandbox.json');
 const SANDBOX_BACKUP_DIR = path.join(__dirname, 'test_backups_sandbox');
 const DEV_PIN = '247208';
 
@@ -47,8 +48,10 @@ function startServer(envExtra = {}) {
         PORT: String(PORT),
         TENANTS_FILE: SANDBOX_TENANTS_FILE,
         PORTAL_CONFIG_FILE: SANDBOX_CONFIG_FILE,
+        AI_CONFIG_FILE: SANDBOX_AI_CONFIG_FILE,
         BACKUP_DIR: SANDBOX_BACKUP_DIR,
         DEV_ADMIN_PIN: DEV_PIN,
+        GEMINI_API_KEY: '',
         FIREBASE_SERVICE_ACCOUNT_JSON: '',
         GITHUB_TOKEN: ''
       }, envExtra),
@@ -80,7 +83,7 @@ function startServer(envExtra = {}) {
 }
 
 function cleanup() {
-  [SANDBOX_TENANTS_FILE, SANDBOX_CONFIG_FILE].forEach(f => {
+  [SANDBOX_TENANTS_FILE, SANDBOX_CONFIG_FILE, SANDBOX_AI_CONFIG_FILE].forEach(f => {
     try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch (_) {}
   });
   try {
@@ -120,13 +123,19 @@ async function runTests() {
 
   let proc = await startServer();
   try {
-    // 1. Health endpoints for UptimeRobot
+    // 1. Health endpoints for UptimeRobot & fresh default appUpdate version (4.1.0)
     const h1 = await request('GET', '/health');
     const h2 = await request('GET', '/api/health');
     assert.strictEqual(h1.status, 200);
     assert.strictEqual(h1.json.status, 'OK');
     assert.strictEqual(h2.status, 200);
-    console.log('✓ Test 1: /health & /api/health trả 200 OK (sẵn sàng UptimeRobot)');
+    const freshAppUpdate = await request('GET', '/api/app-update');
+    assert.strictEqual(freshAppUpdate.status, 200);
+    assert.strictEqual(freshAppUpdate.json.appUpdate.version, '4.1.0', 'Fresh server default appUpdate.version must be 4.1.0');
+    const freshPortalCfg = await request('GET', '/api/system/portal-config');
+    assert.strictEqual(freshPortalCfg.status, 200);
+    assert.strictEqual(freshPortalCfg.json.appUpdate.version, '4.1.0', 'Fresh portal-config appUpdate.version must be 4.1.0');
+    console.log('✓ Test 1: /health & /api/health trả 200 OK; mặc định appUpdate.version === "4.1.0"');
 
     // 2. Unauthenticated GET /api/tenants strips tempPin; write APIs return 401
     const pubList = await request('GET', '/api/tenants');
@@ -271,6 +280,89 @@ async function runTests() {
     assert.strictEqual(authSnap.json.appUpdate.version, '4.0.2');
     console.log('✓ Test 6b: Cloud Backup từng cơ sở (gzip + xác thực PIN/Dev) & Dev Snapshot (/api/dev/snapshot)');
 
+    // 6c. System AI Config persistence, format validation, anonymous redaction & /api/system/ai-config/sync
+    const unauthAiSave = await request('POST', '/api/system/ai-config', { apiKey: 'AIzaSyTestBackendPersistence_123456789' });
+    assert.strictEqual(unauthAiSave.status, 401);
+
+    for (const badKey of ['bad-key', 'ya29.oauth_token_not_allowed', 'YOUR_GEMINI_API_KEY', 'AIzaSy123456789012345 6789']) {
+      const badAiSave = await request('POST', '/api/system/ai-config', { apiKey: badKey, model: 'gemini-2.5-flash' }, authHeader);
+      assert.strictEqual(badAiSave.status, 400, `Invalid key "${badKey}" must be rejected with 400`);
+      assert.strictEqual(badAiSave.json.success, false);
+    }
+
+    const testAiKey = 'AIzaSyTestBackendPersistence_123456789';
+    const goodAiSave = await request('POST', '/api/system/ai-config', {
+      apiKey: testAiKey,
+      model: 'gemini-2.5-flash',
+      lastStatus: 'valid',
+      lastError: ''
+    }, authHeader);
+    assert.strictEqual(goodAiSave.status, 200);
+    assert.strictEqual(goodAiSave.json.success, true);
+    assert.strictEqual(goodAiSave.json.configured, true);
+    assert.strictEqual(goodAiSave.json.hasKey, true);
+
+    const anonAiGet = await request('GET', '/api/system/ai-config');
+    assert.strictEqual(anonAiGet.status, 200);
+    assert.strictEqual(anonAiGet.json.configured, true);
+    assert.strictEqual(anonAiGet.json.hasKey, true);
+    assert.strictEqual(anonAiGet.json.apiKey, '', 'Anonymous GET /api/system/ai-config must strip apiKey');
+
+    const devAiGet = await request('GET', '/api/system/ai-config', null, authHeader);
+    assert.strictEqual(devAiGet.status, 200);
+    assert.strictEqual(devAiGet.json.apiKey, testAiKey);
+    assert.strictEqual(devAiGet.json.model, 'gemini-2.5-flash');
+    assert.strictEqual(devAiGet.json.lastStatus, 'valid');
+
+    const badAiSync = await request('POST', '/api/system/ai-config/sync', {
+      tenantId: 'spa_active',
+      phone: '0911222333',
+      pin: '000000'
+    });
+    assert.strictEqual(badAiSync.status, 401);
+
+    const tenantAiSync = await request('POST', '/api/system/ai-config/sync', {
+      tenantId: 'spa_active',
+      phone: '0911222333',
+      pin: '998877'
+    });
+    assert.strictEqual(tenantAiSync.status, 200);
+    assert.strictEqual(tenantAiSync.json.success, true);
+    assert.strictEqual(tenantAiSync.json.configured, true);
+    assert.strictEqual(tenantAiSync.json.hasKey, true);
+    assert.strictEqual(tenantAiSync.json.apiKey, testAiKey);
+    assert.strictEqual(tenantAiSync.json.model, 'gemini-2.5-flash');
+
+    const rootAdminAiSync = await request('POST', '/api/system/ai-config/sync', {
+      phone: '0397772963',
+      pin: DEV_PIN
+    });
+    assert.strictEqual(rootAdminAiSync.status, 200);
+    assert.strictEqual(rootAdminAiSync.json.apiKey, testAiKey);
+
+    // Locked/inactive tenant must receive 403 on /api/system/ai-config/sync
+    const currentTenantsRes = await request('GET', '/api/tenants', null, authHeader);
+    const withLocked = currentTenantsRes.json.concat([{
+      id: 'spa_locked_test',
+      name: 'Spa Tạm Khóa',
+      ownerPhone: '0933444555',
+      plan: 'Gói 1 Tháng',
+      expiredAt: futureMs,
+      isActive: false,
+      status: 'LOCKED',
+      tempPin: '333444'
+    }]);
+    const addLockedRes = await request('POST', '/api/tenants', withLocked, authHeader);
+    assert.strictEqual(addLockedRes.status, 200);
+    const lockedSync = await request('POST', '/api/system/ai-config/sync', {
+      tenantId: 'spa_locked_test',
+      phone: '0933444555',
+      pin: '333444'
+    });
+    assert.strictEqual(lockedSync.status, 403);
+    assert.strictEqual(lockedSync.json.success, false);
+    console.log('✓ Test 6c: System AI Config validation, redaction & /api/system/ai-config/sync (active/Root Admin 200, invalid 401, locked 403)');
+
     // 7. Delete single & delete all -> restart stays empty [] + coldStartEmpty flag
     const delAll = await request('DELETE', '/api/tenants?all=true', null, authHeader);
     assert.strictEqual(delAll.status, 200);
@@ -303,10 +395,48 @@ async function runTests() {
     assert.strictEqual(storageRes.json.storageMode, 'local-ephemeral');
     console.log('✓ Test 9: Restart server với [] không tự hồi sinh cơ sở mẫu & /api/status/storage hoạt động chuẩn');
 
-    // 10. Real repo public/tenants.json is clean []
+    // 9b. aiConfig survives restart and supports clean clearing (apiKey: "")
+    const devLoginAfterRestart = await request('POST', '/api/dev/login', { pin: DEV_PIN });
+    assert.strictEqual(devLoginAfterRestart.status, 200);
+    const authAfterRestart = { Authorization: `Bearer ${devLoginAfterRestart.json.token}` };
+    const aiAfterRestart = await request('GET', '/api/system/ai-config', null, authAfterRestart);
+    assert.strictEqual(aiAfterRestart.status, 200);
+    assert.strictEqual(aiAfterRestart.json.apiKey, 'AIzaSyTestBackendPersistence_123456789');
+    assert.strictEqual(aiAfterRestart.json.model, 'gemini-2.5-flash');
+    assert.strictEqual(aiAfterRestart.json.lastStatus, 'valid');
+
+    const anonAfterRestart = await request('GET', '/api/system/ai-config');
+    assert.strictEqual(anonAfterRestart.json.configured, true);
+    assert.strictEqual(anonAfterRestart.json.hasKey, true);
+    assert.strictEqual(anonAfterRestart.json.apiKey, '');
+
+    const clearAiRes = await request('POST', '/api/system/ai-config', {
+      apiKey: '',
+      model: 'gemini-2.5-flash',
+      lastStatus: 'unconfigured',
+      lastError: ''
+    }, authAfterRestart);
+    assert.strictEqual(clearAiRes.status, 200);
+    assert.strictEqual(clearAiRes.json.configured, false);
+    assert.strictEqual(clearAiRes.json.hasKey, false);
+    assert.strictEqual(clearAiRes.json.apiKey, '');
+
+    const syncCleared = await request('POST', '/api/system/ai-config/sync', {
+      phone: '0397772963',
+      pin: DEV_PIN
+    });
+    assert.strictEqual(syncCleared.status, 200);
+    assert.strictEqual(syncCleared.json.configured, false);
+    assert.strictEqual(syncCleared.json.hasKey, false);
+    assert.strictEqual(syncCleared.json.apiKey, '');
+    console.log('✓ Test 9b: aiConfig bền vững qua restart & xóa khóa (apiKey: "") đồng bộ sạch');
+
+    // 10. Real repo public/tenants.json is clean [] & public/ai-config.json has empty apiKey
     const realTenants = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'tenants.json'), 'utf8'));
     assert.deepStrictEqual(realTenants, []);
-    console.log('✓ Test 10: public/tenants.json chuẩn sạch []');
+    const realAiConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'ai-config.json'), 'utf8'));
+    assert.strictEqual(realAiConfig.apiKey, '', 'public/ai-config.json must keep apiKey empty');
+    console.log('✓ Test 10: public/tenants.json chuẩn sạch [] & public/ai-config.json không chứa API key thật');
 
     console.log('\n>>> TẤT CẢ 10 NHÓM KIỂM THỬ BACKEND & BẢO MẬT ĐỀU ĐẠT 100%! <<<');
   } finally {

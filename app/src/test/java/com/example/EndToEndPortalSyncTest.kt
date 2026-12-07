@@ -40,8 +40,8 @@ class EndToEndPortalSyncTest {
                 put("success", true)
                 put("appUpdate", JSONObject().apply {
                     put("enabled", true)
-                    put("version", "4.0.5")
-                    put("title", "Đã có bản cập nhật mới v4.0.5")
+                    put("version", "4.2.0")
+                    put("title", "Đã có bản cập nhật mới v4.2.0")
                     put("message", "Lên website tải bản mới nhất ngay.")
                     put("downloadUrl", "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk")
                     put("forceUpdate", false)
@@ -125,8 +125,8 @@ class EndToEndPortalSyncTest {
         waitUntil { store.appUpdateAvailable }
 
         assertTrue("Spa owner app must detect enabled update broadcast over HTTP", store.appUpdateAvailable)
-        assertEquals("4.0.5", store.appUpdateVersion)
-        assertEquals("Đã có bản cập nhật mới v4.0.5", store.appUpdateTitle)
+        assertEquals("4.2.0", store.appUpdateVersion)
+        assertEquals("Đã có bản cập nhật mới v4.2.0", store.appUpdateTitle)
         assertEquals("https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk", store.appUpdateDownloadUrl)
 
         store.dismissAppUpdateNotice()

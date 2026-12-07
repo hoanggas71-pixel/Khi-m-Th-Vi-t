@@ -1,7 +1,7 @@
 /* ==========================================================================
    KHIẾM THỊ VIỆT - EXTERNAL STYLESHEET (public/style.css)
-   Phiên bản: 4.0 Pro | Thiết kế cho Web Dev Portal & Khách Hàng Spa Trị Liệu
-   Tối ưu: Giao diện Dev Portal, VietQR Card, Zalo Share, CSS In Ấn (@media print)
+   Phiên bản: 4.1 | Thiết kế phổ quát cho Web Portal, Dev Portal & Mọi Chủ Spa
+   Tối ưu: Responsive Mobile Header, AI Diagnostics, VietQR, Zalo Share, @media print
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -19,6 +19,31 @@
   --color-border-subtle: rgba(148, 163, 184, 0.12);
   --color-zalo-blue: #0068ff;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+}
+
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* Mobile-safe wrapping & sticky header clearance */
+.ai-config-card,
+.dev-card-glass,
+#ai-test-result,
+#ai-test-result-text,
+#ai-key-format-hint {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#system-ai-config-card {
+  scroll-margin-top: 6rem;
+}
+
+.dev-header-actions button,
+.dev-header-actions a {
+  min-height: 38px;
 }
 
 /* --------------------------------------------------------------------------
@@ -120,6 +145,12 @@
   background: rgba(99, 102, 241, 0.12);
   color: #a5b4fc;
   border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.badge-ai-error {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.35);
 }
 
 /* --------------------------------------------------------------------------

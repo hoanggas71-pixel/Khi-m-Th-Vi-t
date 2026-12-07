@@ -16,6 +16,7 @@ import com.example.SystemRole
 import com.example.TC
 import com.example.TaiKhoan
 import com.example.TenantInfo
+import org.json.JSONObject
 
 // =============================================================================
 // ROOM ENTITIES CỐT LÕI HỖ TRỢ MULTI-TENANT & OFFLINE-FIRST
@@ -79,6 +80,8 @@ data class ServiceEntity(
     val gia: Long,
     val moTa: String = "",
     val chietKhauVnd: Long,
+    val giamGiaVnd: Long = 0L,
+    val khuyenMaiMoTa: String = "",
     val isSynced: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis()
 )
@@ -168,6 +171,11 @@ data class TicketEntity(
     val phieuThuVeId: String = "",
     val khTen: String = "",
     val khSdt: String = "",
+    val dvSoLuongJson: String = "{}",
+    val henGioKetThucMs: Long? = null,
+    val daCanhBao5Phut: Boolean = false,
+    val daCanhBaoHetGio: Boolean = false,
+    val henGioDaHuy: Boolean = false,
     val isSynced: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis()
 )
@@ -284,6 +292,8 @@ fun DV.toEntity(tenantId: String = DEFAULT_TENANT_ID): ServiceEntity {
         gia = this.gia,
         moTa = this.moTa,
         chietKhauVnd = this.chietKhauVnd,
+        giamGiaVnd = this.giamGiaVnd,
+        khuyenMaiMoTa = this.khuyenMaiMoTa,
         isSynced = false,
         updatedAt = System.currentTimeMillis()
     )
@@ -296,7 +306,9 @@ fun ServiceEntity.toDomain(): DV {
         phut = this.phut,
         gia = this.gia,
         moTa = this.moTa,
-        chietKhauVnd = this.chietKhauVnd
+        chietKhauVnd = this.chietKhauVnd,
+        giamGiaVnd = this.giamGiaVnd,
+        khuyenMaiMoTa = this.khuyenMaiMoTa
     )
 }
 
@@ -372,6 +384,11 @@ fun PackageSubEntity.toDomain(): DK {
 }
 
 fun Luot.toEntity(tenantId: String = DEFAULT_TENANT_ID): TicketEntity {
+    val qtyJson = runCatching {
+        JSONObject().apply {
+            dvSoLuong.forEach { (k, v) -> put(k, v) }
+        }.toString()
+    }.getOrDefault("{}")
     return TicketEntity(
         id = this.id,
         tenantId = tenantId,
@@ -390,12 +407,30 @@ fun Luot.toEntity(tenantId: String = DEFAULT_TENANT_ID): TicketEntity {
         phieuThuVeId = this.phieuThuVeId,
         khTen = this.khTen,
         khSdt = this.khSdt,
+        dvSoLuongJson = qtyJson,
+        henGioKetThucMs = this.henGioKetThucMs,
+        daCanhBao5Phut = this.daCanhBao5Phut,
+        daCanhBaoHetGio = this.daCanhBaoHetGio,
+        henGioDaHuy = this.henGioDaHuy,
         isSynced = false,
         updatedAt = System.currentTimeMillis()
     )
 }
 
 fun TicketEntity.toDomain(): Luot {
+    val qtyMap = runCatching {
+        val obj = JSONObject(this.dvSoLuongJson.ifBlank { "{}" })
+        buildMap {
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val valNum = obj.optDouble(key, 1.0)
+                if (key.isNotBlank() && !valNum.isNaN() && valNum > 0.0) {
+                    put(key, valNum)
+                }
+            }
+        }
+    }.getOrDefault(emptyMap())
     return Luot(
         id = this.id,
         khId = this.khId,
@@ -412,7 +447,12 @@ fun TicketEntity.toDomain(): Luot {
         phieuChiHoaHongId = this.phieuChiHoaHongId,
         phieuThuVeId = this.phieuThuVeId,
         khTen = this.khTen,
-        khSdt = this.khSdt
+        khSdt = this.khSdt,
+        dvSoLuong = qtyMap,
+        henGioKetThucMs = this.henGioKetThucMs,
+        daCanhBao5Phut = this.daCanhBao5Phut,
+        daCanhBaoHetGio = this.daCanhBaoHetGio,
+        henGioDaHuy = this.henGioDaHuy
     )
 }
 

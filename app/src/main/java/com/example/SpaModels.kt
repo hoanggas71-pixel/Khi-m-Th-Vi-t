@@ -69,6 +69,39 @@ enum class BoLocThoiGian(val label: String) {
     TAT_CA("Từ trước đến giờ")
 }
 
+enum class FontScaleMode(val label: String, val multiplier: Float) {
+    SYSTEM("Theo máy", 1.0f),
+    LARGE_130("Lớn 130%", 1.3f),
+    XLARGE_160("Rất lớn 160%", 1.6f),
+    XXLARGE_200("Cực lớn 200%", 2.0f)
+}
+
+enum class ContrastThemeMode(val label: String) {
+    DEFAULT("Mặc định"),
+    HIGH_CONTRAST("Tương phản cao (Đen - Trắng)"),
+    DARK_YELLOW("Nền tối chữ vàng")
+}
+
+enum class TimerAlertType {
+    WARNING_5_MIN,
+    EXPIRED
+}
+
+data class TimerAlertEvent(
+    val luotId: String,
+    val khTen: String,
+    val nvId: String,
+    val type: TimerAlertType
+)
+
+data class SystemAiConfig(
+    val apiKey: String = "",
+    val model: String = "gemini-2.5-flash",
+    val lastStatus: String = "untested",
+    val lastError: String = "",
+    val updatedAt: String = ""
+)
+
 const val DEFAULT_TENANT_ID = "khiem_thi_viet"
 const val DEV_ADMIN_UID = ""
 
@@ -200,8 +233,15 @@ data class DV(
     val phut: Int,
     val gia: Long,
     val moTa: String = "",
-    val chietKhauVnd: Long
-)
+    val chietKhauVnd: Long,
+    val giamGiaVnd: Long = 0L,
+    val khuyenMaiMoTa: String = ""
+) {
+    fun giaSauKhuyenMai(): Long {
+        val clamped = giamGiaVnd.coerceIn(0L, gia.coerceAtLeast(0L))
+        return (gia - clamped).coerceAtLeast(0L)
+    }
+}
 
 data class Goi(
     val id: String,
@@ -244,12 +284,26 @@ data class Luot(
     val phieuChiHoaHongId: String = "",
     val phieuThuVeId: String = "",
     val khTen: String = "",
-    val khSdt: String = ""
+    val khSdt: String = "",
+    val dvSoLuong: Map<String, Double> = emptyMap(),
+    val henGioKetThucMs: Long? = null,
+    val daCanhBao5Phut: Boolean = false,
+    val daCanhBaoHetGio: Boolean = false,
+    val henGioDaHuy: Boolean = false
 ) {
     val dangLam: Boolean get() = tgkt.isBlank()
     val choChot: Boolean get() = tgkt.isNotBlank() && !daXacNhan
     val daHoanTat: Boolean get() = tgkt.isNotBlank() && daXacNhan
     val dungGoi: Boolean get() = dkId.isNotBlank()
+}
+
+fun formatSoLuongDichVu(qty: Double): String {
+    val rounded = kotlin.math.round(qty * 2.0) / 2.0
+    return if (rounded % 1.0 == 0.0) {
+        rounded.toInt().toString()
+    } else {
+        String.format(Locale.US, "%.1f", rounded)
+    }
 }
 
 data class TC(

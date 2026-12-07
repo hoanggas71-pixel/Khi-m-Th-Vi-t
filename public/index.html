@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Khiếm Thị Việt SaaS - Nền Tảng Quản Lý Spa, Thẩm Mỹ Viện & Massage Chuyên Nghiệp 4.0</title>
+  <title>Khiếm Thị Việt SaaS - Phần Mềm Quản Lý Spa, Massage & Thẩm Mỹ Viện 4.1</title>
   <link rel="canonical" href="https://hoangdev08.id.vn/">
   <meta property="og:url" content="https://hoangdev08.id.vn/">
-  <meta property="og:title" content="Khiếm Thị Việt SaaS - Nền Tảng Quản Lý Spa, Thẩm Mỹ Viện & Massage Chuyên Nghiệp 4.0">
-  <meta name="description" content="Phần mềm quản lý Spa, Massage & Thẩm mỹ viện tinh gọn: Quản lý vé phục vụ & VietQR, gói liệu trình khách hàng, sổ quỹ thu chi, báo cáo doanh thu & lương KTV, trợ lý AI gehihi và tối ưu trợ năng TalkBack.">
+  <meta property="og:title" content="Khiếm Thị Việt SaaS - Phần Mềm Quản Lý Spa, Massage & Thẩm Mỹ Viện 4.1">
+  <meta name="description" content="Phần mềm quản lý Spa, Massage & Thẩm mỹ viện tinh gọn cho mọi người: 6 Tab Vé (đếm ngược, 0.5 lượt, VietQR), Khách, Dịch vụ (khuyến mãi), Sổ quỹ, Báo cáo (xuất Excel/CSV, AI gehihi) và Quyền hạn (cỡ chữ 130%-200%, tương phản cao, giọng nói, TalkBack).">
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <!-- Firebase Web SDK v10 (Compat Mode) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -39,18 +39,18 @@
 
     <!-- Header / Navbar Khách Hàng -->
     <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40 transition-all">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <!-- Logo & Thương Hiệu -->
-        <a href="#customer-view" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center text-xl shadow-lg shadow-indigo-950/50 group-hover:scale-105 transition">
+        <a href="#customer-view" class="flex items-center gap-2.5 sm:gap-3 group min-w-0 flex-1 md:flex-initial">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center text-lg sm:text-xl shadow-lg shadow-indigo-950/50 group-hover:scale-105 transition shrink-0">
             💆
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-base font-black text-white tracking-wide">KHIẾM THỊ VIỆT</span>
-              <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">SaaS Spa 4.0</span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span class="text-sm sm:text-base font-black text-white tracking-wide whitespace-nowrap">KHIẾM THỊ VIỆT</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full shrink-0">SaaS Spa 4.1</span>
             </div>
-            <p class="text-[11px] text-slate-400">Hệ Thống Quản Lý Spa, Massage & Wellness Chuyên Nghiệp</p>
+            <p class="text-[10px] sm:text-[11px] text-slate-400 truncate leading-tight">Hệ Thống Quản Lý Spa, Massage &amp; Wellness Cho Mọi Người</p>
           </div>
         </a>
 
@@ -71,13 +71,13 @@
         </nav>
 
         <!-- Nút Hành Động Góc Phải -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <a href="#customer-portal" id="nav-login-btn" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-900/40 flex items-center gap-1.5 transition">
+        <div class="flex items-center gap-2 shrink-0 ml-auto md:ml-0">
+          <a href="#customer-portal" id="nav-login-btn" class="min-h-[38px] px-3 sm:px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-900/40 flex items-center gap-1.5 transition whitespace-nowrap">
             <span>🔑</span> <span class="hidden sm:inline">Chủ Spa</span> Đăng Nhập
           </a>
 
-          <!-- Nút Ẩn Kín Đáo Dành Riêng Cho Dev -->
-          <button onclick="promptDevLogin()" title="Cổng Quản Trị Hệ Thống (Dành riêng cho Dev)" class="px-2.5 py-2 bg-slate-800/60 hover:bg-slate-800 hover:text-amber-300 text-slate-400 border border-slate-700/60 text-xs font-medium rounded-xl transition flex items-center gap-1">
+          <!-- Nút Cổng Quản Trị Dev -->
+          <button onclick="promptDevLogin()" title="Cổng Quản Trị Hệ Thống (Dev Super Admin)" aria-label="Cổng Quản Trị Hệ Thống Dev" class="min-h-[38px] px-2.5 py-2 bg-slate-800/60 hover:bg-slate-800 hover:text-amber-300 text-slate-400 border border-slate-700/60 text-xs font-medium rounded-xl transition flex items-center gap-1 shrink-0">
             <span class="text-sm">🔒</span>
             <span class="text-[11px] font-mono hidden xl:inline">Dev Portal</span>
           </button>
@@ -120,7 +120,7 @@
         </h1>
 
         <p class="text-sm sm:text-base text-slate-300 max-w-3xl mx-auto leading-relaxed">
-          Quản lý vé phục vụ & thanh toán VietQR chuẩn xác, theo dõi gói liệu trình khách hàng, sổ quỹ thu chi minh bạch, tính hoa hồng KTV tự động và đồng hành cùng Trợ lý AI <span class="text-amber-300 font-bold">gehihi</span>. Tiên phong tối ưu trợ năng giọng đọc TalkBack tiếng Việt mang lại môi trường làm việc chuyên nghiệp cho toàn bộ đội ngũ.
+          Giải pháp quản trị Spa, Massage &amp; Thẩm mỹ viện trực quan, dễ dùng cho <strong class="text-white">mọi chủ cơ sở, lễ tân và kỹ thuật viên</strong> (cả người sáng mắt lẫn người khiếm thị). Đầy đủ 6 phân hệ: <strong class="text-indigo-300">Vé</strong> (đồng hồ đếm ngược, 0.5 lượt, VietQR), <strong class="text-indigo-300">Khách</strong>, <strong class="text-indigo-300">Dịch vụ</strong>, <strong class="text-indigo-300">Sổ quỹ</strong>, <strong class="text-indigo-300">Báo cáo</strong> (xuất Excel/CSV, trợ lý AI <span class="text-amber-300 font-bold">gehihi</span>) và <strong class="text-indigo-300">Quyền hạn</strong> (chữ lớn 130%–200%, tương phản cao, giọng nói &amp; TalkBack tiếng Việt).
         </p>
 
         <!-- CTA Buttons -->
@@ -147,82 +147,82 @@
       </div>
     </section>
 
-    <!-- SECTION: TÍNH NĂNG VƯỢT TRỘI (SHOWCASE FEATURES) -->
+    <!-- SECTION: TÍNH NĂNG VƯỢT TRỘI (SHOWCASE 6 TAB THẬT TRÊN APP) -->
     <section id="features-section" class="py-16 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full space-y-10">
       <div class="text-center space-y-3">
-        <h2 class="text-2xl sm:text-3xl font-black text-white">Bộ Công Cụ Quản Trị Toàn Diện Cho Mọi Spa Chuyên Nghiệp</h2>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">6 Phân Hệ Quản Trị Toàn Diện — Dễ Dùng Cho Mọi Nhân Sự Spa</h2>
         <p class="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto">
-          Chuẩn hóa toàn bộ quy trình vận hành từ lễ tân, kỹ thuật viên đến kế toán. Nâng cao trải nghiệm khách hàng, siết chặt kỷ luật phòng vé và gia tăng hiệu suất kinh doanh vượt trội.
+          Thiết kế đồng nhất cho cả người sáng mắt và người khiếm thị: thao tác nhanh 1 chạm, nhập liệu giọng nói tiếng Việt, chữ lớn tới 200%, chạy mượt khi mất mạng (Offline) và đồng bộ Đám mây tức thì.
         </p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <!-- Tính năng 1: Thiết Kế Nhân Văn & Trợ Năng Âm Thanh -->
-        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3.5 hover:border-indigo-500/40 transition group">
-          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center text-2xl group-hover:scale-110 transition">
-            🎧
-          </div>
-          <h3 class="text-base font-bold text-white">Thiết Kế Nhân Văn & Trợ Năng Âm Thanh</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Tiên phong triết lý Inclusive Design với giao diện tương phản cao, phím bấm lớn công thái học và hỗ trợ giọng đọc TalkBack tiếng Việt chuẩn mực. Nhân viên thao tác cực nhanh, làm việc độc lập và hòa nhập tuyệt đối.
-          </p>
-        </div>
-
-        <!-- Tính năng 2: Quản Lý Vé Phục Vụ, Gói Liệu Trình & VietQR -->
+        <!-- Tab 1: Vé -->
         <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3.5 hover:border-indigo-500/40 transition group">
           <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center text-2xl group-hover:scale-110 transition">
             🎟️
           </div>
-          <h3 class="text-base font-bold text-white">Quản Lý Vé, Gói Liệu Trình & VietQR 24/7</h3>
+          <h3 class="text-base font-bold text-white">1. Tab Vé — Đếm Ngược, 0.5 Lượt &amp; VietQR</h3>
           <p class="text-xs text-slate-400 leading-relaxed">
-            Mở vé, theo dõi trạng thái đang phục vụ / chờ chốt, tự động trừ buổi gói liệu trình, tạo mã chuyển khoản VietQR Napas 247 chuẩn từng vé và tự động ghi nhận hoa hồng KTV ngay khi chốt vé.
+            Mở vé phục vụ, chọn nhiều dịch vụ với số lượng lẻ <strong class="text-slate-200">0.5 lượt</strong>, bật <strong class="text-amber-300">đồng hồ phục vụ đếm ngược</strong> (cảnh báo trước 5 phút &amp; hết giờ), tự động trừ buổi gói liệu trình, ghi nhận hoa hồng KTV và thanh toán Tiền mặt / VietQR Napas 247 kèm rung &amp; âm báo xác nhận.
           </p>
         </div>
 
-        <!-- Tính năng 3: Phân Quyền Nhân Sự & Bảo Mật Dữ Liệu -->
+        <!-- Tab 2: Khách -->
         <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3.5 hover:border-indigo-500/40 transition group">
           <div class="w-12 h-12 rounded-2xl bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center text-2xl group-hover:scale-110 transition">
             👥
           </div>
-          <h3 class="text-base font-bold text-white">Phân Quyền Nhân Viên & Bảo Mật Dữ Liệu</h3>
+          <h3 class="text-base font-bold text-white">2. Tab Khách — Hồ Sơ, Liệu Trình &amp; Tìm Giọng Nói</h3>
           <p class="text-xs text-slate-400 leading-relaxed">
-            Chủ Spa nắm giữ toàn quyền kiểm soát doanh số, giá gói và cấu hình hệ thống. Kỹ thuật viên đăng nhập giao diện cá nhân, chỉ theo dõi vé được giao, tiền tip và bảng lương của riêng mình, đảm bảo tính bảo mật nội bộ.
+            Quản lý hồ sơ khách hàng, theo dõi số buổi còn lại của các gói liệu trình, xem lịch sử làm dịch vụ từng khách và tìm kiếm nhanh bằng <strong class="text-slate-200">nhập liệu giọng nói tiếng Việt</strong> ngay trên thanh tìm kiếm.
           </p>
         </div>
 
-        <!-- Tính năng 4: Sổ Quỹ Thu Chi & Thanh Toán VietQR Tự Động -->
+        <!-- Tab 3: Dịch vụ -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3.5 hover:border-indigo-500/40 transition group">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+            💆
+          </div>
+          <h3 class="text-base font-bold text-white">3. Tab Dịch Vụ — Thời Lượng, Giá &amp; Khuyến Mãi</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Thiết lập danh mục dịch vụ lẻ và gói liệu trình nhiều buổi với thời lượng (phút) tự động cấp cho đồng hồ đếm ngược, cấu hình giá bán, chiết khấu KTV và <strong class="text-emerald-300">giảm giá / khuyến mãi dịch vụ</strong> linh hoạt.
+          </p>
+        </div>
+
+        <!-- Tab 4: Sổ quỹ -->
         <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3.5 hover:border-indigo-500/40 transition group">
           <div class="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center text-2xl group-hover:scale-110 transition">
             💰
           </div>
-          <h3 class="text-base font-bold text-white">Sổ Quỹ Thu Chi & VietQR Tự Động</h3>
+          <h3 class="text-base font-bold text-white">4. Tab Sổ Quỹ — Thu Chi Minh Bạch &amp; Offline</h3>
           <p class="text-xs text-slate-400 leading-relaxed">
-            Tự động tính hoa hồng dịch vụ, tip và trừ tạm ứng tức thì. Tích hợp thanh toán quét mã VietQR Napas 247 chính xác từng đồng, đối soát dòng tiền mặt và chuyển khoản theo thời gian thực, ngăn chặn triệt để thất thoát.
+            Tự động hạch toán tiền vé hoàn tất và ghi nhận các phiếu thu – chi vận hành minh bạch. Hoạt động <strong class="text-slate-200">100% cả khi mất mạng (Offline)</strong>, đối soát tiền mặt và chuyển khoản VietQR theo thời gian thực rồi tự đồng bộ Đám mây khi có kết nối.
           </p>
         </div>
 
-        <!-- Tính năng 5: Vận Hành Ngoại Tuyến Offline 100% & Đám Mây -->
-        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3.5 hover:border-indigo-500/40 transition group">
-          <div class="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-2xl group-hover:scale-110 transition">
-            🔌
-          </div>
-          <h3 class="text-base font-bold text-white">Vận Hành Offline 100% & Đám Mây Tự Động</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Dù mất kết nối Internet hay mạng chập chờn, cơ sở vẫn bán vé, tính giờ và thanh toán mượt mà không hề gián đoạn. Ngay khi có mạng trở lại, hệ thống lập tức đồng bộ dữ liệu tức thì giữa máy Chủ Spa và các KTV.
-          </p>
-        </div>
-
-        <!-- Tính năng 6: Trợ Lý Trí Tuệ Nhân Tạo gehihi -->
+        <!-- Tab 5: Báo cáo -->
         <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3.5 hover:border-indigo-500/40 transition group">
           <div class="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center text-2xl group-hover:scale-110 transition">
-            🤖
+            📊
           </div>
-          <h3 class="text-base font-bold text-white flex items-center gap-1.5">
-            <span>Trợ Lý Trí Tuệ Nhân Tạo</span>
+          <h3 class="text-base font-bold text-white flex items-center gap-1.5 flex-wrap">
+            <span>5. Tab Báo Cáo — Xuất Excel/CSV &amp; AI</span>
             <span class="text-amber-400 font-mono">gehihi</span>
           </h3>
           <p class="text-xs text-slate-400 leading-relaxed">
-            Người cố vấn kinh doanh đắc lực cho Chủ Spa: Phân tích hiệu suất kỹ thuật viên, nhận diện khách quen, phát hiện chênh lệch dòng tiền và tư vấn gói dịch vụ bán chạy nhất bằng ngôn ngữ tự nhiên và giọng nói.
+            Tổng hợp doanh thu ngày/tháng và bảng lương hoa hồng KTV, <strong class="text-emerald-300">xuất báo cáo Excel / CSV</strong> chuẩn UTF-8 chia sẻ ngay qua Zalo / Google Drive, kèm Trợ lý AI <span class="text-amber-300 font-semibold">gehihi</span> tra cứu số liệu bằng giọng nói hoặc văn bản.
+          </p>
+        </div>
+
+        <!-- Tab 6: Quyền hạn -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3.5 hover:border-indigo-500/40 transition group">
+          <div class="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+            🎧
+          </div>
+          <h3 class="text-base font-bold text-white">6. Tab Quyền Hạn — Phân Quyền &amp; Trợ Năng Phổ Quát</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Phân quyền Chủ Spa / Nhân viên (KTV chỉ xem lượt làm và hoa hồng cá nhân), sao lưu Đám mây / file <code class="text-slate-300">.json</code>, tùy chỉnh <strong class="text-slate-200">cỡ chữ 130%–200%</strong>, <strong class="text-slate-200">tương phản cao / nền tối chữ vàng</strong>, rung + âm báo và TalkBack tiếng Việt.
           </p>
         </div>
       </div>
@@ -406,8 +406,8 @@
 
           <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-1">
             <div class="text-[11px] text-slate-400">Phiên Bản App Android:</div>
-            <div class="text-base font-bold text-amber-300 font-mono">APK v4.0.0</div>
-            <div class="text-[10px] text-slate-400">Dung lượng: 29.0MB • Đồng bộ tự động</div>
+            <div class="text-base font-bold text-amber-300 font-mono">APK v4.1.0</div>
+            <div class="text-[10px] text-slate-400">Phiên bản mới nhất • Đồng bộ tự động</div>
           </div>
         </div>
 
@@ -462,12 +462,12 @@
               <span class="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full">Full Quyền</span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Quản lý Vé & VietQR</div>
-              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Khách hàng & Gói liệu trình</div>
-              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Sổ quỹ thu chi minh bạch</div>
-              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Báo cáo & Lương hoa hồng</div>
-              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Trợ lý AI gehihi</div>
-              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Tối ưu trợ năng TalkBack</div>
+              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Tab Vé: Đếm ngược &amp; VietQR</div>
+              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Tab Khách: Hồ sơ &amp; Liệu trình</div>
+              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Tab Dịch vụ: 0.5 lượt &amp; KM</div>
+              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Tab Sổ quỹ: Thu chi minh bạch</div>
+              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Tab Báo cáo: Excel/CSV &amp; AI</div>
+              <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Tab Quyền hạn &amp; Trợ năng</div>
             </div>
             <p class="text-[11px] text-slate-400">
               💡 Mẹo: Khi bấm nút <strong class="text-blue-300">Báo Lỗi / Zalo Dev</strong>, hệ thống tự copy sẵn Tên Spa, Mã cơ sở và Hạn gói — bạn chỉ cần bấm <strong>Dán (Paste)</strong> vào khung chat Zalo để được hỗ trợ ngay.
@@ -531,7 +531,7 @@
         <div class="flex items-center gap-2">
           <span>💆</span>
           <span class="font-bold text-slate-200">Khiếm Thị Việt SaaS</span>
-          <span>— Hệ thống quản lý vận hành Spa, Thẩm mỹ viện & Massage chuyên nghiệp số 1</span>
+          <span>— Phần mềm quản lý Spa, Massage &amp; Thẩm mỹ viện thân thiện cho mọi người</span>
         </div>
         <div class="flex items-center gap-4">
           <span>Hotline / Zalo Dev: <strong class="text-emerald-400 font-mono">0397772963</strong></span>
@@ -552,38 +552,38 @@
 
     <!-- Top Navigation Bar Dev -->
     <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center text-xl shadow-lg shadow-indigo-950/40">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center text-lg sm:text-xl shadow-lg shadow-indigo-950/40 shrink-0">
             👑
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-base font-extrabold text-white tracking-wide">KHIẾM THỊ VIỆT</h1>
-              <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">Dev Super Admin</span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide whitespace-nowrap">KHIẾM THỊ VIỆT</h1>
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full shrink-0">Dev Super Admin</span>
             </div>
-            <p class="text-[11px] text-slate-400">Trung Tâm Điều Hành Bản Quyền & Hệ Thống Đám Mây</p>
+            <p class="text-[10px] sm:text-[11px] text-slate-400 truncate leading-tight">Trung Tâm Điều Hành Bản Quyền &amp; Hệ Thống Đám Mây</p>
           </div>
         </div>
 
         <!-- Dev Actions -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <button onclick="switchToCustomerView()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition" title="Quay lại trang giới thiệu và cổng khách hàng">
+        <div class="dev-header-actions flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
+          <button onclick="switchToCustomerView()" class="px-2.5 sm:px-3 py-2 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition shrink-0" title="Quay lại trang giới thiệu và cổng khách hàng" aria-label="Về Trang Khách Hàng">
             <span>⬅️</span> <span class="hidden sm:inline">Về Trang Khách Hàng</span>
           </button>
-          <button onclick="openPricingBankModal()" title="Cài đặt bảng giá SaaS & Tài khoản ngân hàng VietQR" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
-            <span>💰</span> <span class="hidden sm:inline">Cài Đặt Giá & Ngân Hàng</span>
+          <button onclick="openPricingBankModal()" title="Cài đặt bảng giá SaaS & Tài khoản ngân hàng VietQR" aria-label="Cài Đặt Giá và Ngân Hàng" class="px-2.5 sm:px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition shrink-0">
+            <span>💰</span> <span class="hidden lg:inline">Cài Đặt Giá &amp; Ngân Hàng</span>
           </button>
-          <button onclick="openCloudConfigModal()" title="Cài đặt kết nối Firebase Cloud" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
-            <span>⚙️</span> <span class="hidden sm:inline">Cloud Config</span>
+          <button onclick="openCloudConfigModal()" title="Cài đặt kết nối Firebase Cloud" aria-label="Cài đặt Cloud Config" class="px-2.5 sm:px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition shrink-0">
+            <span>⚙️</span> <span class="hidden lg:inline">Cloud Config</span>
           </button>
-          <button onclick="downloadDevSystemSnapshot()" title="Tải toàn bộ dữ liệu cơ sở & cấu hình hệ thống (.json)" class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+          <button onclick="downloadDevSystemSnapshot()" title="Tải toàn bộ dữ liệu cơ sở & cấu hình hệ thống (.json)" aria-label="Tải Snapshot Hệ Thống" class="px-2.5 sm:px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition shrink-0">
             <span>📦</span> <span class="hidden md:inline">Snapshot Hệ Thống</span>
           </button>
-          <button onclick="openCreateModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-900/30 flex items-center gap-1.5 transition">
+          <button onclick="openCreateModal()" title="Thêm Chủ Spa Mới" aria-label="Thêm Chủ Spa Mới" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-900/30 flex items-center gap-1.5 transition shrink-0">
             <span>➕</span> <span class="hidden sm:inline">Thêm Chủ Spa Mới</span>
           </button>
-          <button onclick="lockDevPortal()" title="Đăng xuất & khóa phiên Dev trên thiết bị này" class="px-2.5 py-2 bg-slate-800/80 hover:bg-rose-900/30 hover:text-rose-300 text-slate-400 border border-slate-700 text-xs font-semibold rounded-xl transition flex items-center gap-1">
+          <button onclick="lockDevPortal()" title="Đăng xuất & khóa phiên Dev trên thiết bị này" aria-label="Đăng Xuất Dev" class="px-2.5 py-2 bg-slate-800/80 hover:bg-rose-900/30 hover:text-rose-300 text-slate-400 border border-slate-700 text-xs font-semibold rounded-xl transition flex items-center gap-1 shrink-0">
             <span>🔒</span><span class="hidden xl:inline text-[11px]">Đăng Xuất Dev</span>
           </button>
         </div>
@@ -710,7 +710,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-3 border-t border-slate-800/80">
           <div>
             <label class="font-medium text-slate-300 block mb-1">Phiên bản mới:</label>
-            <input type="text" id="dev-update-version" placeholder="VD: 4.0.1" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white font-mono">
+            <input type="text" id="dev-update-version" placeholder="VD: 4.1.0" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white font-mono">
           </div>
           <div>
             <label class="font-medium text-slate-300 block mb-1">Tiêu đề thông báo:</label>
@@ -728,10 +728,7 @@
             <input type="text" id="dev-update-message" placeholder="VD: Sửa lỗi nhập file Backup cũ, tự động chốt vé lịch sử & tối ưu Sổ quỹ. Vui lòng lên web tải bản mới nhất!" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
           </div>
           <div class="md:col-span-4 flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end justify-between gap-2 pt-2 md:pt-5">
-            <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
-              <input type="checkbox" id="dev-update-force" class="w-4 h-4 rounded border-slate-600 bg-slate-950 text-emerald-500">
-              <span>Bắt buộc cập nhật (không cho ẩn trên App)</span>
-            </label>
+            <p class="text-[11px] text-slate-400 md:text-right">Thông báo cho phép bấm <strong class="text-slate-200">Để sau</strong> và tự ẩn hẳn khi máy đã lên bản mới nhất.</p>
             <button type="button" onclick="saveDevAppUpdateConfig(true)" class="w-full sm:w-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-1.5">
               <span>💾</span> Lưu & Phát Thông Báo Cập Nhật
             </button>
@@ -740,11 +737,11 @@
       </div>
 
       <!-- System Gemini API Key Configuration Card (Super Admin) -->
-      <div class="ai-config-card rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl">
+      <div id="system-ai-config-card" class="ai-config-card rounded-2xl p-4 sm:p-6 space-y-4 shadow-xl">
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-b border-indigo-900/40 pb-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">🤖</span>
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-2xl shrink-0">🤖</span>
               <h3 class="text-sm sm:text-base font-extrabold text-white tracking-wide">Cấu Hình Trí Tuệ Nhân Tạo Hệ Thống (System Gemini AI Key)</h3>
               <span id="ai-status-badge" class="badge-ai-ready px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 status-pulse"></span>
@@ -752,7 +749,7 @@
               </span>
             </div>
             <p class="text-xs text-slate-300 max-w-3xl leading-relaxed">
-              Khóa API Gemini dùng chung cấp phát từ Web Portal. Khi KTV và Chủ Spa chưa nhập khóa cá nhân trên điện thoại, app Android sẽ tự động đồng bộ khóa hệ thống này qua endpoint <code class="bg-slate-950 px-1.5 py-0.5 rounded text-indigo-300 font-mono text-[11px] border border-slate-800">/api/system/ai-config</code> để vận hành trợ lý Gehihi trực tuyến.
+              Khóa API Gemini dùng chung lưu bền vững trên Cloud Firestore từ Dev Portal. App Android của các cơ sở đang hoạt động tự động đồng bộ qua endpoint <code class="bg-slate-950 px-1.5 py-0.5 rounded text-indigo-300 font-mono text-[11px] border border-slate-800">/api/system/ai-config/sync</code> (và Dev Portal quản lý qua <code class="bg-slate-950 px-1.5 py-0.5 rounded text-indigo-300 font-mono text-[11px] border border-slate-800">/api/system/ai-config</code>) để vận hành trợ lý Gehihi.
             </p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
@@ -771,7 +768,7 @@
               <span id="ai-key-updated-at" class="text-[10px] text-slate-400 font-mono">Cập nhật: --</span>
             </label>
             <div class="ai-key-input-wrapper relative flex items-center">
-              <input type="password" id="system-gemini-key-input" oninput="handleApiKeyInputChange()" placeholder="Dán mã khóa AIzaSy... vào đây (khoảng 39 ký tự)" class="ai-key-input w-full bg-slate-950 border border-slate-700 rounded-xl py-2.5 pl-3 pr-24 text-xs text-white placeholder-slate-500 font-mono focus:outline-none">
+              <input type="password" id="system-gemini-key-input" oninput="handleApiKeyInputChange()" placeholder="Dán mã khóa AIzaSy... vào đây (~39 ký tự)" class="ai-key-input w-full bg-slate-950 border border-slate-700 rounded-xl py-2.5 pl-3 pr-28 text-xs text-white placeholder-slate-500 font-mono focus:outline-none">
               <div class="absolute right-1.5 flex items-center gap-1">
                 <button type="button" onclick="pasteApiKeyFromClipboard()" title="Dán từ Clipboard" class="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg text-xs transition">
                   📋
@@ -799,11 +796,10 @@
               <span>🧠</span> Mô Hình Gemini Triển Khai:
             </label>
             <select id="system-gemini-model-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-2.5 px-3 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
-              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Khuyên dùng — Phản hồi siêu tốc, ổn định 100%, tiết kiệm hạn mức)</option>
+              <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Khuyên dùng — Bản chuẩn ổn định, phản hồi nhanh)</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Bản siêu nhẹ, tiết kiệm hạn mức)</option>
               <option value="gemini-flash-latest">gemini-flash-latest (Bản Flash tiêu chuẩn Google AI Studio)</option>
-              <option value="gemini-3.8-flash">gemini-3.8-flash (Thế hệ mới — Suy luận đa tầng)</option>
-              <option value="gemini-2.5-flash">gemini-2.5-flash (Bản chuẩn ổn định)</option>
-              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Bản siêu nhẹ)</option>
+              <option value="gemini-flash-lite-latest">gemini-flash-lite-latest (Bản Flash Lite mới nhất)</option>
             </select>
             <div class="flex items-center gap-2 pt-1">
               <button type="button" id="btn-test-ai-key" onclick="testGeminiApiKeyConnection()" class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition">
@@ -1192,7 +1188,7 @@
             <span>📥</span> Đường Link Tải APK Cài Đặt (Google Drive / Direct Link)
           </label>
           <a href="KhiemThiViet-CaiDat.apk" download="KhiemThiViet-CaiDat.apk" class="text-[11px] text-amber-400 hover:text-amber-300 font-semibold underline">
-            Tải APK gốc (28.7MB)
+            Tải APK gốc (v4.1.0)
           </a>
         </div>
         <div>
@@ -1539,7 +1535,7 @@
           Đóng
         </button>
         <a href="KhiemThiViet-CaiDat.apk" download="KhiemThiViet-CaiDat.apk" class="px-3.5 py-2.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition" title="Tải file APK trực tiếp về máy">
-          <span>📥</span> Tải APK (28.7MB)
+          <span>📥</span> Tải APK (v4.1.0)
         </a>
         <button id="btn-copy-zalo-welcome" onclick="copyZaloWelcomeMessage()" class="px-3.5 py-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition">
           <span>📋</span> <span id="copy-welcome-btn-text">Sao Chép Tin Nhắn</span>
@@ -1659,12 +1655,10 @@
     const STORAGE_KEY_TENANTS = "dev_tenants";
     const STORAGE_KEY_MAINTENANCE = "dev_global_maintenance";
     const STORAGE_KEY_MAINTENANCE_MSG = "dev_global_maintenance_msg";
-    const STORAGE_KEY_DEV_PIN = "dev_master_pin";
     const STORAGE_KEY_FIREBASE_CONFIG = "dev_firebase_config";
     const STORAGE_KEY_PRICING = "dev_pricing_config";
     const STORAGE_KEY_BANK = "dev_bank_config";
     const STORAGE_KEY_CUSTOMER_SESSION = "cust_logged_tenant_id";
-    const DEFAULT_DEV_PIN = "247208";
 
     // 5 Gói SaaS chuẩn hóa (Dùng Thử 1 Tháng miễn phí 30 ngày + các gói trả phí)
     const DEFAULT_PRICING_PLANS = [
@@ -1715,7 +1709,7 @@
     let serverStorageInfo = { storageMode: "local-ephemeral", cloudSynced: false, hasMutationSinceBoot: false, customDomain: "" };
     let appUpdateConfig = {
       enabled: false,
-      version: "4.0.1",
+      version: "4.1.0",
       title: "Đã có bản cập nhật mới!",
       message: "Vui lòng lên website để tải và cài đặt phiên bản mới nhất của Khiếm Thị Việt.",
       downloadUrl: "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk",
@@ -1768,7 +1762,7 @@
       if (badge) {
         if (cfg.enabled) {
           badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/40";
-          badge.innerText = `🟢 Đang Phát v${cfg.version || "4.0.1"}`;
+          badge.innerText = `🟢 Đang Phát v${cfg.version || "4.1.0"}`;
         } else {
           badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700";
           badge.innerText = "⚪ Đang Tắt";
@@ -1787,12 +1781,10 @@
       const titleEl = document.getElementById("dev-update-title");
       const urlEl = document.getElementById("dev-update-url");
       const msgEl = document.getElementById("dev-update-message");
-      const forceEl = document.getElementById("dev-update-force");
-      if (verEl && document.activeElement !== verEl) verEl.value = cfg.version || "4.0.1";
+      if (verEl && document.activeElement !== verEl) verEl.value = cfg.version || "4.1.0";
       if (titleEl && document.activeElement !== titleEl) titleEl.value = cfg.title || "Đã có bản cập nhật mới!";
       if (urlEl && document.activeElement !== urlEl) urlEl.value = cfg.downloadUrl || "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk";
       if (msgEl && document.activeElement !== msgEl) msgEl.value = cfg.message || "";
-      if (forceEl) forceEl.checked = Boolean(cfg.forceUpdate);
 
       // Banner phía Cổng Khách Hàng
       const custBanner = document.getElementById("customer-app-update-banner");
@@ -1802,7 +1794,7 @@
           const bTitle = document.getElementById("cust-update-banner-title");
           const bMsg = document.getElementById("cust-update-banner-msg");
           const bLink = document.getElementById("cust-update-banner-link");
-          if (bTitle) bTitle.innerText = `${cfg.title || "Đã có bản cập nhật mới!"} (v${cfg.version || "4.0.1"})`;
+          if (bTitle) bTitle.innerText = `${cfg.title || "Đã có bản cập nhật mới!"} (v${cfg.version || "4.1.0"})`;
           if (bMsg) bMsg.innerText = cfg.message || "Vui lòng tải phiên bản mới nhất trên website.";
           if (bLink) bLink.href = cfg.downloadUrl || "KhiemThiViet-CaiDat.apk";
         }
@@ -1810,12 +1802,11 @@
     }
 
     function readDevAppUpdateFormIntoState() {
-      const ver = (document.getElementById("dev-update-version")?.value || "").trim() || "4.0.1";
+      const ver = (document.getElementById("dev-update-version")?.value || "").trim() || "4.1.0";
       const title = (document.getElementById("dev-update-title")?.value || "").trim() || "Đã có bản cập nhật mới!";
       const downloadUrl = (document.getElementById("dev-update-url")?.value || "").trim() || "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk";
       const message = (document.getElementById("dev-update-message")?.value || "").trim() || "Vui lòng lên website để tải phiên bản mới nhất.";
-      const forceUpdate = Boolean(document.getElementById("dev-update-force")?.checked);
-      appUpdateConfig = Object.assign({}, appUpdateConfig, { version: ver, title, downloadUrl, message, forceUpdate });
+      appUpdateConfig = Object.assign({}, appUpdateConfig, { version: ver, title, downloadUrl, message, forceUpdate: false });
     }
 
     async function toggleDevAppUpdate() {
@@ -2068,15 +2059,13 @@
               clearDevSession();
             }
           } catch (e) {
-            // Mạng tạm thời offline: vẫn giữ phiên đã lưu trên thiết bị
-            switchToDevView();
-            return;
+            showToast("⚠️ Không thể kết nối máy chủ để xác minh phiên Dev.");
           }
-        } else if (sessionStorage.getItem(STORAGE_KEY_DEV_AUTHED) === "true" || localStorage.getItem(STORAGE_KEY_DEV_AUTHED) === "true") {
-          switchToDevView();
-          return;
+        } else {
+          clearDevSession();
         }
       }
+      document.getElementById("dev-pin-error").classList.add("hidden");
       document.getElementById("dev-pin-modal").classList.remove("hidden");
       setTimeout(() => {
         document.getElementById("dev-pin-input").focus();
@@ -2094,6 +2083,7 @@
       const rememberMe = Boolean(document.getElementById("dev-remember-checkbox")?.checked);
       const errEl = document.getElementById("dev-pin-error");
       if (!input) {
+        errEl.innerText = "⚠️ Vui lòng nhập Mã PIN Dev để đăng nhập!";
         errEl.classList.remove("hidden");
         return;
       }
@@ -2117,26 +2107,20 @@
           return;
         }
         if (res.status === 401) {
+          errEl.innerText = "⚠️ Mã PIN không đúng! Thử lại.";
           errEl.classList.remove("hidden");
           document.getElementById("dev-pin-input").value = "";
           document.getElementById("dev-pin-input").focus();
           return;
         }
+        errEl.innerText = `⚠️ ${(data && data.error) || `Máy chủ xác thực phản hồi lỗi (HTTP ${res.status}).`}`;
+        errEl.classList.remove("hidden");
+        return;
       } catch (e) {
-        // Fallback offline nếu mở file HTML trực tiếp không qua server
-        const currentPin = localStorage.getItem(STORAGE_KEY_DEV_PIN) || DEFAULT_DEV_PIN;
-        if (input === currentPin) {
-          persistDevSession("", rememberMe);
-          closeDevPinModal();
-          switchToDevView();
-          showToast("🔓 Đã mở khóa Bảng Điều Hành Dev (Offline)!");
-          return;
-        }
+        errEl.innerText = "⚠️ Không thể kết nối máy chủ để xác thực Dev Portal. Vui lòng kiểm tra kết nối mạng và thử lại!";
+        errEl.classList.remove("hidden");
+        showToast("⚠️ Không thể kết nối máy chủ xác thực Dev!");
       }
-
-      errEl.classList.remove("hidden");
-      document.getElementById("dev-pin-input").value = "";
-      document.getElementById("dev-pin-input").focus();
     }
 
     function lockDevPortal() {
@@ -2969,7 +2953,7 @@
         : "https://hoangdev08.id.vn";
       return `📥 CÀI ĐẶT ỨNG DỤNG ANDROID (FILE APK):
 • Tải trực tiếp từ Cổng Khách Hàng: ${origin}/KhiemThiViet-CaiDat.apk (hoặc mở web bấm Tải Bộ Cài)
-• File cài đặt Android APK (28.7MB) sẵn sàng gửi trực tiếp qua Zalo.`;
+• File cài đặt Android APK (v4.1.0) sẵn sàng gửi trực tiếp qua Zalo.`;
     }
 
     function populatePlanSelectDropdowns() {
@@ -3496,6 +3480,121 @@
       };
     }
 
+    const aiDiagnosticState = {
+      lastStatus: "untested",
+      lastError: ""
+    };
+
+    function classifyGeminiApiError(status, errJson, model) {
+      const errObj = (errJson && errJson.error && typeof errJson.error === "object") ? errJson.error : {};
+      const rawMsg = String(errObj.message || "");
+      const errStatus = String(errObj.status || "");
+      const details = Array.isArray(errObj.details) ? errObj.details : [];
+      const reasons = details.map(d => d && d.reason).filter(Boolean);
+
+      if (reasons.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED")) {
+        return {
+          category: "ACCESS_TOKEN_TYPE_UNSUPPORTED",
+          statusCode: "permission_denied",
+          title: "Khóa Đang Bị Giới Hạn Quyền (ACCESS_TOKEN_TYPE_UNSUPPORTED)",
+          explanation: "Khóa Auth Key của bạn (bắt đầu bằng AQ.) đúng chuẩn bảo mật mới của Google, nhưng dự án Google Cloud đang giới hạn nhầm vào Gemini Workspace API hoặc chưa bật Generative Language API.",
+          guidance: "Vào Google AI Studio bấm 'Create API key' -> chọn 'Create API key in new project' để Google mở toàn bộ quyền miễn phí."
+        };
+      }
+
+      const isModelError =
+        status === 404 ||
+        errStatus === "NOT_FOUND" ||
+        (/models\/|not found|not supported|unsupported|unknown model|invalid model/i.test(rawMsg) && !/api[ _-]?key/i.test(rawMsg));
+
+      if (isModelError) {
+        return {
+          category: "INVALID_MODEL",
+          statusCode: "invalid_model",
+          title: `Model AI '${model}' Không Tồn Tại Hoặc Không Hỗ Trợ (HTTP ${status})`,
+          explanation: `Mô hình "${model}" không khả dụng hoặc chưa hỗ trợ trên Google Generative Language API v1beta.`,
+          guidance: "Vui lòng chọn mô hình ổn định mặc định gemini-2.5-flash hoặc gemini-2.5-flash-lite rồi bấm Test Kết Nối lại."
+        };
+      }
+
+      if (status === 400 || status === 401 || reasons.includes("API_KEY_INVALID") || /api[ _-]?key/i.test(rawMsg)) {
+        return {
+          category: "INVALID_KEY",
+          statusCode: "invalid_key",
+          title: `Khóa Gemini API Không Hợp Lệ (HTTP ${status})`,
+          explanation: "Khóa Gemini API không hợp lệ hoặc đã bị thu hồi. Google Generative Language API từ chối xác thực khóa này (nếu mới tạo hãy đợi 1–2 phút để đồng bộ).",
+          guidance: "Vui lòng kiểm tra lại khóa hoặc tạo khóa mới tại Google AI Studio (https://aistudio.google.com/app/apikey)."
+        };
+      }
+
+      if (status === 403) {
+        return {
+          category: "PERMISSION_DENIED",
+          statusCode: "permission_denied",
+          title: "Quyền Truy Cập Bị Từ Chối (HTTP 403: PERMISSION_DENIED)",
+          explanation: "Khóa API có thể đã bị giới hạn IP/HTTP Referrer hoặc dịch vụ Generative Language API chưa được bật trên Google Cloud Console.",
+          guidance: "Vào Google Cloud Console / Google AI Studio kiểm tra API restrictions hoặc tạo khóa không bị hạn chế."
+        };
+      }
+
+      if (status === 429) {
+        return {
+          category: "QUOTA_EXCEEDED",
+          statusCode: "quota_exceeded",
+          title: "Khóa API Tạm Vượt Hạn Mức Gọi (HTTP 429: RESOURCE_EXHAUSTED)",
+          explanation: "Tài khoản của bạn đã đạt giới hạn số lượt gọi API trong một phút hoặc hạn mức ngày của gói miễn phí.",
+          guidance: "Vui lòng chờ 1–2 phút rồi thử lại hoặc kiểm tra hạn mức tại Google AI Studio."
+        };
+      }
+
+      return {
+        category: "UNKNOWN_ERROR",
+        statusCode: "error",
+        title: `Lỗi Phản Hồi Từ Máy Chủ Google (HTTP ${status})`,
+        explanation: `Máy chủ Google báo: ${rawMsg || ("Lỗi HTTP " + status)}`,
+        guidance: "Vui lòng kiểm tra lại cấu hình khóa/model hoặc thử lại sau."
+      };
+    }
+
+    function updateAiStatusBadgeFromDiagnostic(rawKey, statusCode, errorMsg) {
+      const badge = document.getElementById("ai-status-badge");
+      const badgeText = document.getElementById("ai-status-text");
+      if (!badge || !badgeText) return;
+
+      const trimmedKey = (rawKey || "").trim();
+      if (!trimmedKey) {
+        badge.className = "badge-ai-warning px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
+        badgeText.innerText = "⚠️ Chưa Cấu Hình Khóa";
+        return;
+      }
+
+      if (statusCode === "valid") {
+        badge.className = "badge-ai-ready px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
+        badgeText.innerText = "🟢 Sẵn Sàng (Đã Xác Thực)";
+      } else if (statusCode === "invalid_key") {
+        badge.className = "badge-ai-error px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
+        badgeText.innerText = "❌ Lỗi Khóa API (Cần Cập Nhật)";
+      } else if (statusCode === "invalid_model") {
+        badge.className = "badge-ai-error px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
+        badgeText.innerText = "⚠️ Lỗi Model AI (Chọn gemini-2.5-flash)";
+      } else if (statusCode === "quota_exceeded") {
+        badge.className = "badge-ai-warning px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
+        badgeText.innerText = "⚠️ Vượt Hạn Mức (HTTP 429)";
+      } else if (statusCode === "permission_denied" || statusCode === "error") {
+        badge.className = "badge-ai-error px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
+        badgeText.innerText = errorMsg ? `⚠️ ${errorMsg.slice(0, 42)}` : "⚠️ Lỗi Kết Nối AI";
+      } else {
+        const check = validateGeminiApiKeyFormat(trimmedKey);
+        if (check.isValid) {
+          badge.className = "badge-ai-ready px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
+          badgeText.innerText = "🟢 Định Dạng Hợp Lệ (Chờ Test)";
+        } else {
+          badge.className = "badge-ai-warning px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
+          badgeText.innerText = "⚠️ Khóa Không Hợp Lệ (Cần AIzaSy...)";
+        }
+      }
+    }
+
     function handleApiKeyInputChange() {
       const esc = typeof escapeHtml === "function"
         ? escapeHtml
@@ -3506,18 +3605,22 @@
 
       const val = input.value.trim();
       if (!val) {
+        aiDiagnosticState.lastStatus = "unconfigured";
+        aiDiagnosticState.lastError = "";
         hintBox.className = "hidden";
         hintBox.innerHTML = "";
         return;
       }
 
+      aiDiagnosticState.lastStatus = "untested";
+      aiDiagnosticState.lastError = "";
       const check = validateGeminiApiKeyFormat(val);
       if (!check.isValid) {
         hintBox.className = "p-2.5 rounded-xl text-xs font-medium border bg-amber-500/10 border-amber-500/40 text-amber-300 block mt-1.5 space-y-1";
         hintBox.innerHTML = `
           <div class="flex items-start gap-2">
             <span class="text-base shrink-0">⚠️</span>
-            <div class="flex-1 space-y-1">
+            <div class="flex-1 min-w-0 space-y-1">
               <strong class="text-amber-200 block">${esc(check.title)}</strong>
               <p class="text-[11px] text-slate-300 leading-relaxed">${esc(check.message)}</p>
               <div class="pt-1 flex items-center gap-2">
@@ -3541,6 +3644,7 @@
       const keyInput = document.getElementById("system-gemini-key-input");
       const modelSelect = document.getElementById("system-gemini-model-select");
       const updatedText = document.getElementById("ai-key-updated-at");
+      const authHeaders = typeof getDevAuthHeaders === "function" ? getDevAuthHeaders() : { "Content-Type": "application/json" };
 
       try {
         if (badge) {
@@ -3549,34 +3653,27 @@
         if (badgeText) badgeText.innerText = "Đang kiểm tra...";
 
         const res = await fetch("/api/system/ai-config", {
-          headers: getDevAuthHeaders()
+          headers: authHeaders
         });
         if (res.ok) {
           const data = await res.json();
           if (data && data.success) {
             if (keyInput) keyInput.value = data.apiKey || "";
-            if (modelSelect && data.model) modelSelect.value = data.model;
+            if (modelSelect) {
+              const incomingModel = (data.model || "").trim();
+              const hasOption = !modelSelect.options || Array.from(modelSelect.options).some(o => o.value === incomingModel);
+              modelSelect.value = (incomingModel && hasOption) ? incomingModel : "gemini-2.5-flash";
+            }
             if (updatedText) {
               const dt = data.updatedAt ? new Date(data.updatedAt) : new Date();
               updatedText.innerText = `Cập nhật: ${dt.toLocaleTimeString('vi-VN')} ${dt.toLocaleDateString('vi-VN')}`;
             }
 
             const rawKey = (data.apiKey || "").trim();
-            if (rawKey) {
-              const check = validateGeminiApiKeyFormat(rawKey);
-              if (check.isValid) {
-                if (badge) badge.className = "badge-ai-ready px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
-                if (badgeText) badgeText.innerText = "🟢 Sẵn Sàng (Khóa hợp lệ)";
-              } else {
-                if (badge) badge.className = "badge-ai-warning px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
-                if (badgeText) badgeText.innerText = "⚠️ Khóa Không Hợp Lệ (Cần AIzaSy...)";
-              }
-              handleApiKeyInputChange();
-            } else {
-              if (badge) badge.className = "badge-ai-warning px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5";
-              if (badgeText) badgeText.innerText = "⚠️ Chưa Cấu Hình Khóa";
-              handleApiKeyInputChange();
-            }
+            handleApiKeyInputChange();
+            aiDiagnosticState.lastStatus = data.lastStatus || (rawKey ? "untested" : "unconfigured");
+            aiDiagnosticState.lastError = data.lastError || "";
+            updateAiStatusBadgeFromDiagnostic(rawKey, aiDiagnosticState.lastStatus, aiDiagnosticState.lastError);
             return data;
           }
         }
@@ -3595,7 +3692,7 @@
       const btnLabel = document.getElementById("btn-save-ai-label");
 
       const apiKey = keyInput ? keyInput.value.trim() : "";
-      const model = modelSelect ? modelSelect.value : "gemini-2.5-flash";
+      const model = (modelSelect && modelSelect.value) ? modelSelect.value : "gemini-2.5-flash";
 
       if (apiKey) {
         const check = validateGeminiApiKeyFormat(apiKey);
@@ -3605,19 +3702,23 @@
         }
       }
 
+      const lastStatus = apiKey ? (aiDiagnosticState.lastStatus || "untested") : "unconfigured";
+      const lastError = apiKey ? (aiDiagnosticState.lastError || "") : "";
+      const authHeaders = typeof getDevAuthHeaders === "function" ? getDevAuthHeaders() : { "Content-Type": "application/json" };
+
       try {
         if (btnSave) btnSave.disabled = true;
         if (btnLabel) btnLabel.innerText = "Đang lưu...";
 
         const res = await fetch("/api/system/ai-config", {
           method: "POST",
-          headers: getDevAuthHeaders(),
-          body: JSON.stringify({ apiKey, model })
+          headers: authHeaders,
+          body: JSON.stringify({ apiKey, model, lastStatus, lastError })
         });
 
         const data = await res.json();
         if (res.ok && data.success) {
-          showToast("✅ Đã lưu cấu hình AI hệ thống thành công!");
+          showToast("✅ Đã lưu cấu hình AI hệ thống lên Cloud!");
           await loadSystemAiConfig();
         } else {
           showToast("❌ Lỗi lưu cấu hình: " + (data.error || "Không rõ nguyên nhân"));
@@ -3643,10 +3744,12 @@
       const btnLabel = document.getElementById("btn-test-ai-label");
 
       const apiKey = keyInput ? keyInput.value.trim() : "";
-      const model = modelSelect ? modelSelect.value : "gemini-2.5-flash";
+      const model = (modelSelect && modelSelect.value) ? modelSelect.value : "gemini-2.5-flash";
 
       // 1. Kiểm tra rỗng
       if (!apiKey) {
+        aiDiagnosticState.lastStatus = "unconfigured";
+        aiDiagnosticState.lastError = "Chưa nhập API Key";
         if (resultBox && resultText) {
           resultBox.className = "p-3 rounded-xl text-xs font-medium border bg-amber-500/10 border-amber-500/30 text-amber-300 flex items-start justify-between";
           resultText.innerHTML = `
@@ -3659,6 +3762,7 @@
           `;
           resultBox.classList.remove("hidden");
         }
+        updateAiStatusBadgeFromDiagnostic(apiKey, "unconfigured", "");
         showToast("⚠️ Vui lòng nhập hoặc dán mã khóa Gemini API Key trước khi kiểm tra!");
         return;
       }
@@ -3666,6 +3770,8 @@
       // 2. Client-side Format Validation trước khi ping tới Google
       const check = validateGeminiApiKeyFormat(apiKey);
       if (!check.isValid) {
+        aiDiagnosticState.lastStatus = "invalid_key";
+        aiDiagnosticState.lastError = check.title;
         if (resultBox && resultText) {
           resultBox.className = "p-3.5 rounded-xl text-xs font-medium border bg-rose-500/10 border-rose-500/40 text-rose-300 flex items-start justify-between";
           resultText.innerHTML = `
@@ -3684,6 +3790,9 @@
           resultBox.classList.remove("hidden");
         }
         handleApiKeyInputChange();
+        aiDiagnosticState.lastStatus = "invalid_key";
+        aiDiagnosticState.lastError = check.title;
+        updateAiStatusBadgeFromDiagnostic(apiKey, "invalid_key", check.title);
         showToast("❌ Định dạng API Key không hợp lệ! Yêu cầu khóa Google AI Studio bắt đầu bằng AIzaSy...");
         return;
       }
@@ -3703,7 +3812,6 @@
           resultBox.classList.remove("hidden");
         }
 
-        // Test API call to Google Gemini endpoint (Ho tro ca Query Param va Header X-goog-api-key)
         const testUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(testUrl, {
           headers: {
@@ -3715,6 +3823,8 @@
           const data = await res.json();
           const displayName = data.displayName || model;
           const keyTypeLabel = apiKey.startsWith('AQ.') ? 'Auth Key (AQ....)' : 'Khóa tiêu chuẩn (AIzaSy...)';
+          aiDiagnosticState.lastStatus = "valid";
+          aiDiagnosticState.lastError = "";
           resultBox.className = "p-3 rounded-xl text-xs font-medium border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 flex items-start justify-between";
           resultText.innerHTML = `
             <div class="space-y-1">
@@ -3726,57 +3836,27 @@
               </p>
             </div>
           `;
+          updateAiStatusBadgeFromDiagnostic(apiKey, "valid", "");
           showToast("🎉 Kết nối Google Gemini API thành công (HTTP 200 OK)!");
         } else {
-          // Bóc tách & diễn giải thân thiện mã lỗi từ Google (HTTP 400, 403, 404, 429...)
           let errJson = null;
           try {
             errJson = await res.json();
           } catch (_) {}
 
-          let errTitle = `Kết nối thất bại (HTTP ${res.status})`;
-          let errExplanation = "";
-          let errGuidance = "";
-
-          if (res.status === 400 || res.status === 401) {
-            const errorReason = (errJson && errJson.error && errJson.error.details && errJson.error.details[0] && errJson.error.details[0].reason) || "";
-            if (errorReason === 'ACCESS_TOKEN_TYPE_UNSUPPORTED') {
-              errTitle = "Khóa Đang Bị Giới Hạn Quyền (ACCESS_TOKEN_TYPE_UNSUPPORTED)";
-              errExplanation = "Khóa Auth Key của bạn (bắt đầu bằng AQ.) hoàn toàn đúng chuẩn bảo mật mới của Google, nhưng trong Google Cloud Console đang bị giới hạn nhầm vào 'Gemini API' (dành cho Workspace) thay vì 'Generative Language API', hoặc dự án này chưa được bật dịch vụ Generative Language API.";
-              errGuidance = "Khắc phục cực nhanh: Vào Google AI Studio bấm 'Create API key' -> chọn 'Create API key in new project' (Tạo trong dự án mới) để Google tự động mở toàn bộ quyền miễn phí 100%.";
-            } else {
-              errTitle = `Khóa Gemini API Không Hợp Lệ (HTTP ${res.status})`;
-              errExplanation = "Google Generative Language API chưa xác thực được mã khóa này (do khóa mới tạo cần 1-2 phút để đồng bộ trên toàn cầu, hoặc đã bị thu hồi/hết hạn).";
-              errGuidance = "Vui lòng đợi 1-2 phút thử lại, hoặc tạo khóa mới tại Google AI Studio.";
-            }
-          } else if (res.status === 403) {
-            errTitle = "Quyền Truy Cập Bị Từ Chối (HTTP 403: PERMISSION_DENIED)";
-            errExplanation = "Khóa API có thể đã bị giới hạn IP/HTTP Referrer hoặc dịch vụ Generative Language API chưa được bật trên Google Cloud Console.";
-            errGuidance = "Vào Google Cloud Console kiểm tra API restrictions hoặc tạo khóa không bị hạn chế.";
-          } else if (res.status === 404) {
-            errTitle = `Không Tìm Thấy Mô Hình ${model} (HTTP 404: NOT_FOUND)`;
-            errExplanation = `Mô hình "${model}" hiện không có trên phiên bản v1beta của Generative Language API.`;
-            errGuidance = "Vui lòng chọn mô hình đời mới như gemini-3.5-flash-lite hoặc gemini-flash-latest.";
-          } else if (res.status === 429) {
-            errTitle = "Vượt Quá Hạn Mức Yêu Cầu (HTTP 429: RESOURCE_EXHAUSTED)";
-            errExplanation = "Tài khoản của bạn đã đạt giới hạn số lượt gọi API trong một phút hoặc hạn mức ngày của gói miễn phí.";
-            errGuidance = "Vui lòng chờ 1-2 phút hoặc nâng cấp gói trả phí trên Google AI Studio.";
-          } else {
-            const rawMsg = errJson && errJson.error && errJson.error.message ? errJson.error.message : `Lỗi HTTP ${res.status}`;
-            errTitle = `Lỗi Phản Hồi Từ Máy Chủ Google (HTTP ${res.status})`;
-            errExplanation = `Máy chủ Google báo: ${rawMsg}`;
-            errGuidance = "Vui lòng kiểm tra lại cấu hình hoặc thử lại sau.";
-          }
+          const classified = classifyGeminiApiError(res.status, errJson, model);
+          aiDiagnosticState.lastStatus = classified.statusCode;
+          aiDiagnosticState.lastError = classified.title;
 
           resultBox.className = "p-3 rounded-xl text-xs font-medium border bg-rose-500/10 border-rose-500/40 text-rose-300 flex items-start justify-between";
           resultText.innerHTML = `
             <div class="space-y-1.5">
               <div class="font-bold text-rose-200 flex items-center gap-1.5">
-                <span>❌</span> <span>${esc(errTitle)}</span>
+                <span>❌</span> <span>${esc(classified.title)}</span>
               </div>
-              <p class="text-slate-300 text-[11px] leading-relaxed">${esc(errExplanation)}</p>
-              <div class="pt-1 text-[11px] text-amber-300 flex items-center gap-1.5">
-                <span>💡</span> <span>${esc(errGuidance)}</span>
+              <p class="text-slate-300 text-[11px] leading-relaxed">${esc(classified.explanation)}</p>
+              <div class="pt-1 text-[11px] text-amber-300 flex items-start gap-1.5">
+                <span class="shrink-0">💡</span> <span>${esc(classified.guidance)}</span>
               </div>
               <div class="pt-1">
                 <a href="https://aistudio.google.com/app/apikey" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 text-[10px] font-bold transition">
@@ -3785,9 +3865,12 @@
               </div>
             </div>
           `;
-          showToast(`❌ ${errTitle}`);
+          updateAiStatusBadgeFromDiagnostic(apiKey, classified.statusCode, classified.title);
+          showToast(`❌ ${classified.title}`);
         }
       } catch (err) {
+        aiDiagnosticState.lastStatus = "error";
+        aiDiagnosticState.lastError = err && err.message ? err.message : "NetworkError";
         if (resultBox && resultText) {
           resultBox.className = "p-3 rounded-xl text-xs font-medium border bg-rose-500/10 border-rose-500/40 text-rose-300 flex items-start justify-between";
           resultText.innerHTML = `
@@ -3796,11 +3879,12 @@
                 <span>❌</span> <span>Lỗi Mạng Hoặc Chặn CORS</span>
               </div>
               <p class="text-slate-300 text-[11px] leading-relaxed">Trình duyệt không thể kết nối trực tiếp tới Google API (generativelanguage.googleapis.com). Vui lòng kiểm tra lại kết nối Internet hoặc tiện ích chặn mạng.</p>
-              <p class="text-[10px] text-slate-400 font-mono">Chi tiết: ${esc(err.message || 'NetworkError')}</p>
+              <p class="text-[10px] text-slate-400 font-mono">Chi tiết: ${esc((err && err.message) || 'NetworkError')}</p>
             </div>
           `;
           resultBox.classList.remove("hidden");
         }
+        updateAiStatusBadgeFromDiagnostic(apiKey, "error", aiDiagnosticState.lastError);
       } finally {
         if (btnTest) btnTest.disabled = false;
         if (btnLabel) btnLabel.innerText = "Test Kết Nối";
@@ -3822,7 +3906,9 @@
 
     async function pasteApiKeyFromClipboard() {
       try {
-        const text = await navigator.clipboard.readText();
+        const text = (typeof navigator !== "undefined" && navigator.clipboard)
+          ? await navigator.clipboard.readText()
+          : "";
         const input = document.getElementById("system-gemini-key-input");
         if (input && text) {
           input.value = text.trim();
@@ -3841,6 +3927,7 @@
         handleApiKeyInputChange();
         const resultBox = document.getElementById("ai-test-result");
         if (resultBox) resultBox.classList.add("hidden");
+        updateAiStatusBadgeFromDiagnostic("", "unconfigured", "");
         input.focus();
         showToast("🗑️ Đã xóa trắng ô nhập khóa!");
       }
@@ -4662,8 +4749,8 @@ Hệ thống phần mềm quản lý cơ sở đã được khởi tạo và kí
 
 ${getApkDownloadSection()}
 
-🌟 TÍNH NĂNG CÔNG NGHỆ & TRỢ NĂNG THÔNG MINH (INCLUSIVE DESIGN):
-• Giao diện chuẩn mực, tối ưu hóa thao tác nhanh, hỗ trợ giọng đọc TalkBack tiếng Việt cho toàn bộ đội ngũ.
+🌟 TRẢI NGHIỆM PHỔ QUÁT CHO MỌI NHÂN SỰ (INCLUSIVE DESIGN):
+• Giao diện trực quan, dễ dùng cho cả người sáng mắt và người khiếm thị: tùy chọn cỡ chữ 130%–200%, tương phản cao / nền tối chữ vàng, nhập liệu giọng nói, rung + âm báo và hỗ trợ TalkBack tiếng Việt.
 • Khi mở app lần đầu trên máy tính bảng hoặc điện thoại, chỉ cần nhập Số điện thoại và Mật khẩu PIN ở trên một lần duy nhất.
 
 📞 HỖ TRỢ KỸ THUẬT DEV 24/7 QUA ZALO:

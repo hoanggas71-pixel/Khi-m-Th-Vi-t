@@ -29,10 +29,10 @@ class SpaFirebaseMessagingService : FirebaseMessagingService() {
 
         val title = remoteMessage.notification?.title
             ?: remoteMessage.data["title"]
-            ?: "Khiếm Thị Việt"
+            ?: "Khiếm Thị Việt - Quản Lý Spa"
         val body = remoteMessage.notification?.body
             ?: remoteMessage.data["body"]
-            ?: "Bạn có thông báo mới từ hệ thống."
+            ?: "Bạn có thông báo mới từ hệ thống vận hành Spa."
         val type = remoteMessage.data["type"] ?: "DEFAULT"
 
         sendHighPriorityAccessibilityNotification(title, body, type)
@@ -73,10 +73,10 @@ class SpaFirebaseMessagingService : FirebaseMessagingService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Thông Báo Vé & Điều Phối KTV (Ưu Tiên Cao)",
+                "Thông Báo Vé & Điều Phối Spa (Ưu Tiên Cao)",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Kênh thông báo âm thanh và rung báo mạnh mẽ dành cho KTV và Lễ tân khiếm thị"
+                description = "Kênh thông báo âm thanh và rung rõ ràng cho chủ cơ sở, lễ tân và kỹ thuật viên"
                 enableVibration(true)
                 setVibrationPattern(vibrationPattern)
             }

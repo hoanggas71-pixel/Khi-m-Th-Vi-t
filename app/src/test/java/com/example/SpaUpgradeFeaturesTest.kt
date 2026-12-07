@@ -109,32 +109,34 @@ class SpaUpgradeFeaturesTest {
 
         assertFalse(store.appUpdateAvailable)
 
-        val optionalPayload = org.json.JSONObject().apply {
+        // Newer version triggers non-blocking update notification
+        val newerPayload = org.json.JSONObject().apply {
             put("enabled", true)
-            put("version", "4.0.2")
-            put("title", "Bản mới v4.0.2")
+            put("version", "4.2.0")
+            put("title", "Bản mới v4.2.0")
             put("message", "Lên web tải bản mới nhất")
             put("downloadUrl", "https://hoangdev08.id.vn/KhiemThiViet-CaiDat.apk")
-            put("forceUpdate", false)
-            put("updatedAt", "2026-12-06T05:00:00Z")
+            put("forceUpdate", true) // Even if true from legacy server, client stays non-blocking
+            put("updatedAt", "2026-12-07T04:00:00Z")
         }
-        store.applyAppUpdatePayload(optionalPayload)
+        store.applyAppUpdatePayload(newerPayload, installedVersion = "4.1.0")
         assertTrue(store.appUpdateAvailable)
-        assertEquals("4.0.2", store.appUpdateVersion)
+        assertFalse(store.appUpdateForce)
+        assertEquals("4.2.0", store.appUpdateVersion)
 
-        // Dismissing optional update hides it and ignores duplicate payloads with same version/updatedAt
+        // Dismissing hides it for the current session only
         store.dismissAppUpdateNotice()
         assertFalse(store.appUpdateAvailable)
-        store.applyAppUpdatePayload(optionalPayload)
+        store.applyAppUpdatePayload(newerPayload, installedVersion = "4.1.0")
         assertFalse(store.appUpdateAvailable)
 
-        // New forced update overrides dismiss
-        val forcePayload = org.json.JSONObject(optionalPayload.toString()).apply {
-            put("version", "4.0.3")
-            put("forceUpdate", true)
-        }
-        store.applyAppUpdatePayload(forcePayload)
-        assertTrue(store.appUpdateAvailable)
-        assertTrue(store.appUpdateForce)
+        // Next app launch (fresh SpaStore) still reminds until user updates to >= 4.2.0
+        val nextLaunchStore = SpaStore(context)
+        nextLaunchStore.applyAppUpdatePayload(newerPayload, installedVersion = "4.1.0")
+        assertTrue(nextLaunchStore.appUpdateAvailable)
+
+        // Once installed version reaches 4.2.0, notification stops automatically
+        nextLaunchStore.applyAppUpdatePayload(newerPayload, installedVersion = "4.2.0")
+        assertFalse(nextLaunchStore.appUpdateAvailable)
     }
 }

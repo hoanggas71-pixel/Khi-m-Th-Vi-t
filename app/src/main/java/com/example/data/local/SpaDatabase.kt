@@ -41,7 +41,7 @@ import com.example.data.local.entity.TicketEntity
         CashbookEntity::class,
         TenantEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(SpaConverters::class)
@@ -67,6 +67,18 @@ abstract class SpaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE services ADD COLUMN giamGiaVnd INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE services ADD COLUMN khuyenMaiMoTa TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tickets ADD COLUMN dvSoLuongJson TEXT NOT NULL DEFAULT '{}'")
+                db.execSQL("ALTER TABLE tickets ADD COLUMN henGioKetThucMs INTEGER")
+                db.execSQL("ALTER TABLE tickets ADD COLUMN daCanhBao5Phut INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE tickets ADD COLUMN daCanhBaoHetGio INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE tickets ADD COLUMN henGioDaHuy INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var INSTANCE: SpaDatabase? = null
 
@@ -77,7 +89,7 @@ abstract class SpaDatabase : RoomDatabase() {
                     SpaDatabase::class.java,
                     DATABASE_NAME
                 )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .fallbackToDestructiveMigration()
                 .build()
                 .also { INSTANCE = it }
