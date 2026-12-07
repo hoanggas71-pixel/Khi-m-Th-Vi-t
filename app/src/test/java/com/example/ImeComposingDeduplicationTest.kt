@@ -350,4 +350,114 @@ class ImeComposingDeduplicationTest {
         val result = sanitizePasswordInput(current = "", incoming = "12121212")
         assertEquals("1212", result)
     }
+
+    // =========================================================================
+    // 10. BẢO VỆ CHỐNG DÍNH BỘ ĐỆM COMPOSING CŨ TOÀN APP (StaleImeComposingFilter)
+    // Kịch bản thực tế từ video LDPlayer:
+    // - Ô 1 nhập "12", chuyển sang ô 2 bấm "1", "2" -> IME gửi "121", "1212"
+    // - Bấm nút Xóa ('X'), bấm "1", "2" -> IME gửi "12121", "121212"
+    // =========================================================================
+
+    @Test
+    fun testStaleImeComposingFilter_crossFieldAndAfterClear_exactVideoBug() {
+        val filter = StaleImeComposingFilter()
+
+        // Ô 1 (Tên đăng nhập): gõ "1", "2"
+        val field1 = filter.startNewSession()
+        assertEquals("1", field1.filterSetComposingText("1", ""))
+        assertEquals("12", field1.filterSetComposingText("12", "1"))
+
+        // Chuyển sang Ô 2 (Mật khẩu rỗng): IME không xóa buffer "12", gửi "121" rồi "1212"
+        val field2 = filter.startNewSession()
+        assertEquals("1", field2.filterSetComposingText("121", ""))
+        assertEquals("12", field2.filterSetComposingText("1212", "1"))
+
+        // Người dùng bấm Xóa ('X') -> actualFieldText trở thành "", bấm "1", "2"
+        // IME giữ buffer "1212", gửi "12121" rồi "121212"
+        assertEquals("1", field2.filterSetComposingText("12121", ""))
+        assertEquals("12", field2.filterSetComposingText("121212", "1"))
+
+        // Bấm Xóa ('X') lần 2 -> gõ "5", "6"
+        assertEquals("5", field2.filterSetComposingText("1212125", ""))
+        assertEquals("56", field2.filterSetComposingText("12121256", "5"))
+    }
+
+    @Test
+    fun testStaleImeComposingFilter_commitTextAndBackspace() {
+        val filter = StaleImeComposingFilter()
+        val field1 = filter.startNewSession()
+        assertEquals("12", field1.filterSetComposingText("12", ""))
+
+        val field2 = filter.startNewSession()
+        // Gõ "1", "2" bị dính "12"
+        assertEquals("1", field2.filterSetComposingText("121", ""))
+        assertEquals("12", field2.filterSetComposingText("1212", "1"))
+        // Backspace xóa "2" -> "1", xóa "1" -> "", xóa tiếp lấn vào prefix -> ""
+        assertEquals("1", field2.filterSetComposingText("121", "12"))
+        assertEquals("", field2.filterSetComposingText("12", "1"))
+        assertEquals("", field2.filterSetComposingText("1", ""))
+        // Gõ mới "9" sau khi đã xóa lùi vào prefix
+        assertEquals("9", field2.filterSetComposingText("19", ""))
+        // Commit cuối cùng kèm space
+        assertEquals("9 ", field2.filterCommitText("19 ", "9"))
+    }
+
+    @Test
+    fun testStaleImeComposingFilter_normalKeyboardAndVietnameseTelexPreserved() {
+        val filter = StaleImeComposingFilter()
+
+        // Ô 1 gõ "12"
+        val field1 = filter.startNewSession()
+        assertEquals("1", field1.filterSetComposingText("1", ""))
+        assertEquals("12", field1.filterSetComposingText("12", "1"))
+
+        // Ô 2 trên điện thoại thật: gõ bình thường "1" -> "12" -> "123" (tuyệt đối không nuốt "1")
+        val field2 = filter.startNewSession()
+        assertEquals("1", field2.filterSetComposingText("1", ""))
+        assertEquals("12", field2.filterSetComposingText("12", "1"))
+        assertEquals("123", field2.filterSetComposingText("123", "12"))
+
+        // Ô 3: Gõ tiếng Việt Telex
+        val field3 = filter.startNewSession()
+        assertEquals("n", field3.filterSetComposingText("n", ""))
+        assertEquals("ng", field3.filterSetComposingText("ng", "n"))
+        assertEquals("nguyễn", field3.filterSetComposingText("nguyễn", "nguyen"))
+        assertEquals("nguyễn", field3.filterCommitText("nguyễn", "nguyen"))
+
+        // Ô 4: Gõ tiếng Việt "tốt" khi ô trước vừa commit "nguyễn"
+        val field4 = filter.startNewSession()
+        assertEquals("tốt", field4.filterSetComposingText("tốt", ""))
+    }
+
+    @Test
+    fun testStaleImeComposingFilter_setComposingRegionAndPastePreserved() {
+        val filter = StaleImeComposingFilter()
+        val field1 = filter.startNewSession()
+        assertEquals("12", field1.filterSetComposingText("12", ""))
+
+        val field2 = filter.startNewSession()
+        // Gboard/Laban đánh dấu vùng composing để sửa lại chuỗi có sẵn "12" -> "123"
+        field2.onSetComposingRegion(0, 2)
+        assertEquals("123", field2.filterSetComposingText("123", "12"))
+
+        // Dán từ clipboard "123456" khi ô trước từng gõ "12" -> giữ nguyên "123456"
+        val field3 = filter.startNewSession()
+        assertEquals("123456", field3.filterCommitText("123456", ""))
+    }
+
+    @Test
+    fun testTwoCharPhoneBleedOverSanitization() {
+        // Trường hợp ô SĐT có 2 ký tự "12", ô mật khẩu rỗng bị trôi "121" -> "1"
+        assertEquals("1", sanitizePasswordInput(current = "", incoming = "121", phoneInput = "12"))
+        // Dán mật khẩu dài "123456" khi SĐT là "12" -> không cắt nhầm
+        assertEquals("123456", sanitizePasswordInput(current = "", incoming = "123456", phoneInput = "12"))
+        // Gõ tuần tự từng ký tự "1" -> "12" -> "123" -> không cắt
+        var pass = ""
+        pass = sanitizePasswordInput(pass, "1", phoneInput = "12")
+        assertEquals("1", pass)
+        pass = sanitizePasswordInput(pass, "12", phoneInput = "12")
+        assertEquals("12", pass)
+        pass = sanitizePasswordInput(pass, "123", phoneInput = "12")
+        assertEquals("123", pass)
+    }
 }

@@ -287,7 +287,9 @@ class MainActivity : ComponentActivity() {
                 fontScaleMode = store.fontScaleMode,
                 contrastThemeMode = store.contrastThemeMode
             ) {
-                KhiemThiVietApp(store = store)
+                ProvideImeComposingGuard {
+                    KhiemThiVietApp(store = store)
+                }
             }
         }
     }

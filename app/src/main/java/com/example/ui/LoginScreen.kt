@@ -345,9 +345,11 @@ fun sanitizePasswordInput(current: String, incoming: String, phoneInput: String 
     val withoutPhone = if (
         !isSequentialTyping &&
         phoneInput.isNotBlank() &&
-        phoneInput.length >= 3 &&
         incoming.startsWith(phoneInput) &&
-        (current.isEmpty() || incoming.length - current.length >= phoneInput.length)
+        (
+            (phoneInput.length >= 3 && (current.isEmpty() || incoming.length - current.length >= phoneInput.length)) ||
+                (phoneInput.length == 2 && current.isEmpty() && (incoming.length == phoneInput.length || (incoming.length - phoneInput.length) in 1..2))
+            )
     ) {
         incoming.removePrefix(phoneInput)
     } else {
@@ -494,7 +496,10 @@ fun OneTimeLoginScreen(store: SpaStore) {
                     trailingIcon = if (phoneInput.isNotEmpty()) {
                         {
                             IconButton(
-                                onClick = { phoneInput = "" },
+                                onClick = {
+                                    phoneInput = ""
+                                    resetImeInput(view)
+                                },
                                 modifier = Modifier.semantics { contentDescription = "Xóa số điện thoại" }
                             ) {
                                 Icon(Icons.Filled.Clear, contentDescription = "Xóa số điện thoại")
@@ -534,7 +539,10 @@ fun OneTimeLoginScreen(store: SpaStore) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (passwordInput.isNotEmpty()) {
                                 IconButton(
-                                    onClick = { passwordInput = "" },
+                                    onClick = {
+                                        passwordInput = ""
+                                        resetImeInput(view)
+                                    },
                                     modifier = Modifier.semantics { contentDescription = "Xóa mật khẩu" }
                                 ) {
                                     Icon(Icons.Filled.Clear, contentDescription = "Xóa mật khẩu")
