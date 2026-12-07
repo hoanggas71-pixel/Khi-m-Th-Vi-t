@@ -1375,6 +1375,45 @@
     </div>
   </div>
 
+  <!-- Modal 5c: Thông báo liên hệ Zalo Dev tạo tài khoản khi bấm Tải App APK -->
+  <div id="apk-download-notice-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[95] flex items-center justify-center p-4" onclick="if(event.target===this) closeApkDownloadNoticeModal()">
+    <div class="bg-slate-900 border border-emerald-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <span>📥</span> Đang Tải App — Liên Hệ Dev Tạo Tài Khoản
+        </h3>
+        <button type="button" onclick="closeApkDownloadNoticeModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+      </div>
+
+      <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3.5 text-xs text-emerald-200 leading-relaxed space-y-1.5">
+        <div class="font-bold text-emerald-300">✅ File cài đặt Android APK (v4.1.0) đang được tải về máy của bạn!</div>
+        <p class="text-slate-200">
+          Sau khi cài đặt xong App, để có <strong class="text-white">tài khoản Chủ Spa đăng nhập</strong> (và kích hoạt gói Dùng thử 1 tháng 0đ), vui lòng nhắn tin qua <strong class="text-emerald-300">Zalo Dev / Hỗ Trợ Kỹ Thuật</strong> để Dev tạo tài khoản ngay trong 1 phút.
+        </p>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs space-y-1">
+        <div class="text-slate-400">Zalo / Hotline Hỗ Trợ Tạo Tài Khoản:</div>
+        <div class="text-base font-black font-mono text-emerald-400">0397772963 (Dev Hỗ Trợ 24/7)</div>
+        <div class="text-[11px] text-slate-400">Bấm nút bên dưới hệ thống sẽ tự copy sẵn lời nhắn, bạn chỉ cần Dán (Paste) vào Zalo.</div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="contactDevZaloForAccount()" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-950/50 flex items-center justify-center gap-2 transition">
+          <span>💬</span> Liên Hệ Zalo Dev Tạo Tài Khoản (0397772963)
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <a id="apk-notice-retry-link" href="KhiemThiViet-CaiDat.apk" download="KhiemThiViet-CaiDat.apk" data-skip-apk-modal="true" class="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
+            <span>📥</span> Tải lại APK
+          </a>
+          <button type="button" onclick="closeApkDownloadNoticeModal()" class="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs rounded-xl transition">
+            Đã Hiểu / Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal 6: Cấu hình kết nối Firebase Cloud -->
   <div id="cloud-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
@@ -4933,6 +4972,41 @@ Lưu ý: Mở ứng dụng Quản Lý Spa trên thiết bị và đăng nhập b
         closeZaloResetModal();
         closeCloudConfigModal();
         closePricingBankModal();
+        closeApkDownloadNoticeModal();
+      }
+    });
+
+    function openApkDownloadNoticeModal(downloadHref) {
+      const retryLink = document.getElementById("apk-notice-retry-link");
+      if (retryLink && downloadHref) {
+        retryLink.setAttribute("href", downloadHref);
+      }
+      const modal = document.getElementById("apk-download-notice-modal");
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    function closeApkDownloadNoticeModal() {
+      const modal = document.getElementById("apk-download-notice-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function contactDevZaloForAccount() {
+      const msg = "Chào Dev, mình vừa tải App Khiếm Thị Việt, nhờ Dev hỗ trợ tạo giúp tài khoản đăng nhập cho cơ sở Spa nhé!";
+      if (typeof fallbackCopyText === "function") {
+        fallbackCopyText(msg);
+      }
+      showToast("📋 Đã copy sẵn tin nhắn! Chỉ cần Dán (Paste) vào Zalo Dev 0397772963.");
+      window.open("https://zalo.me/0397772963", "_blank", "noopener,noreferrer");
+    }
+
+    document.addEventListener("click", (e) => {
+      const link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!link) return;
+      if (link.getAttribute("data-skip-apk-modal") === "true") return;
+      const href = String(link.getAttribute("href") || "");
+      const inCustomerView = Boolean(link.closest("#customer-view"));
+      if (inCustomerView && href.toLowerCase().includes(".apk")) {
+        setTimeout(() => openApkDownloadNoticeModal(href), 150);
       }
     });
 
