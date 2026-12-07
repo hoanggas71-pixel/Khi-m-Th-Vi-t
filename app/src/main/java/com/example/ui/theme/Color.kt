@@ -2,16 +2,19 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val SpaRosewood = Color(0xFF0F6E56)
-val SpaRosewoodDark = Color(0xFF0A4D3C)
+val SpaRosewood = Color(0xFF0D7A5F)
+val SpaRosewoodDark = Color(0xFF064E3B)
+val SpaEmeraldMint = Color(0xFFD8F3E8)
 val SpaChampagne = Color(0xFFD97706)
 val SpaChampagneLight = Color(0xFFFEF3C7)
-val SpaSageGreen = Color(0xFF15803D)
-val SpaSageLight = Color(0xFFDCFCE7)
+val SpaSageGreen = Color(0xFF059669)
+val SpaSageLight = Color(0xFFECFDF5)
 val SpaDanger = Color(0xFFDC2626)
-val SpaDangerLight = Color(0xFFFEE2E2)
-val SpaCreamBg = Color(0xFFF5F7F6)
+val SpaDangerLight = Color(0xFFFEF2F2)
+val SpaCreamBg = Color(0xFFF3F6F5)
 val SpaSurface = Color(0xFFFFFFFF)
+val SpaBorderLight = Color(0xFFDDE7E3)
+val SpaDividerLight = Color(0xFFE7EFEC)
 val SpaTextPrimary = Color(0xFF0F172A)
 val SpaTextSecondary = Color(0xFF475569)
 

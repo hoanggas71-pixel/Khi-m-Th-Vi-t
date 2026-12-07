@@ -278,7 +278,7 @@ fun DevConsoleSubTab(store: SpaStore) {
                             Text(
                                 "Bạn đang quản lý & quan sát dữ liệu cơ sở: ${store.activeTenantOverride}",
                                 fontSize = 12.sp,
-                                color = if (accessible) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFF5D4037)
+                                color = if (accessible) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFF92400E)
                             )
                         }
                         Spacer(Modifier.width(8.dp))

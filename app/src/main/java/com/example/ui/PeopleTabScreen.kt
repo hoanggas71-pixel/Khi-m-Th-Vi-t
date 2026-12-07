@@ -598,14 +598,14 @@ fun TabNguoi(
                                         color = if (dangBan) {
                                             if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight
                                         } else {
-                                            if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFF1EAE4)
+                                            if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFEBF3F0)
                                         },
                                         border = BorderStroke(
                                             1.dp,
                                             if (dangBan) {
                                                 if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen
                                             } else {
-                                                if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFD6C8BC)
+                                                if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFCBDAD4)
                                             }
                                         )
                                     ) {
@@ -615,7 +615,7 @@ fun TabNguoi(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 18.sp,
                                                 color = if (dangBan) {
-                                                    if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF1B5E20)
+                                                    if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF065F46)
                                                 } else {
                                                     spaTitleColor()
                                                 }

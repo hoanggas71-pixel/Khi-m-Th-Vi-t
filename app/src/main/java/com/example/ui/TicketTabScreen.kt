@@ -258,7 +258,7 @@ fun SpaDashboardCockpitBar(
         // Cockpit Item 1: Đang làm
         Surface(
             onClick = { onSelectMucVe(0) },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = if (mucVeChon == 0) {
                 if (accessible) MaterialTheme.colorScheme.tertiaryContainer else SpaSageLight
             } else {
@@ -269,7 +269,7 @@ fun SpaDashboardCockpitBar(
                 color = if (mucVeChon == 0) {
                     if (accessible) MaterialTheme.colorScheme.tertiary else SpaSageGreen
                 } else {
-                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFEADBCE)
+                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFDDE7E3)
                 }
             ),
             tonalElevation = if (mucVeChon == 0) 2.dp else 0.dp,
@@ -281,7 +281,7 @@ fun SpaDashboardCockpitBar(
                 }
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +296,7 @@ fun SpaDashboardCockpitBar(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = if (mucVeChon == 0) {
-                            if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF283629)
+                            if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF065F46)
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
@@ -306,10 +306,10 @@ fun SpaDashboardCockpitBar(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "$veDangLamCount",
-                    fontSize = 18.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (mucVeChon == 0) {
-                        if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF1B5E20)
+                        if (accessible) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF065F46)
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     }
@@ -320,7 +320,7 @@ fun SpaDashboardCockpitBar(
         // Cockpit Item 2: Chờ chốt
         Surface(
             onClick = { onSelectMucVe(1) },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = if (mucVeChon == 1) {
                 if (accessible) MaterialTheme.colorScheme.errorContainer else SpaDangerLight
             } else {
@@ -331,7 +331,7 @@ fun SpaDashboardCockpitBar(
                 color = if (mucVeChon == 1) {
                     if (accessible) MaterialTheme.colorScheme.error else SpaDanger
                 } else {
-                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFEADBCE)
+                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFDDE7E3)
                 }
             ),
             tonalElevation = if (mucVeChon == 1) 2.dp else 0.dp,
@@ -343,7 +343,7 @@ fun SpaDashboardCockpitBar(
                 }
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -358,7 +358,7 @@ fun SpaDashboardCockpitBar(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = if (mucVeChon == 1) {
-                            if (accessible) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF5C1F1F)
+                            if (accessible) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF991B1B)
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
@@ -368,7 +368,7 @@ fun SpaDashboardCockpitBar(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "$veChoChotCount",
-                    fontSize = 18.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (mucVeChon == 1) {
                         if (accessible) MaterialTheme.colorScheme.onErrorContainer else SpaDanger
@@ -382,7 +382,7 @@ fun SpaDashboardCockpitBar(
         // Cockpit Item 3: Doanh thu / Đã chốt hôm nay
         Surface(
             onClick = { onSelectMucVe(2) },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = if (mucVeChon == 2) {
                 if (accessible) MaterialTheme.colorScheme.primaryContainer else SpaChampagneLight
             } else {
@@ -393,7 +393,7 @@ fun SpaDashboardCockpitBar(
                 color = if (mucVeChon == 2) {
                     if (accessible) MaterialTheme.colorScheme.primary else SpaChampagne
                 } else {
-                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFEADBCE)
+                    if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFDDE7E3)
                 }
             ),
             tonalElevation = if (mucVeChon == 2) 2.dp else 0.dp,

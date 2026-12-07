@@ -199,10 +199,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.LocalContrastThemeMode
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.SpaBorderLight
 import com.example.ui.theme.SpaChampagne
 import com.example.ui.theme.SpaChampagneLight
 import com.example.ui.theme.SpaDanger
 import com.example.ui.theme.SpaDangerLight
+import com.example.ui.theme.SpaDividerLight
 import com.example.ui.theme.SpaRosewood
 import com.example.ui.theme.SpaRosewoodDark
 import com.example.ui.theme.SpaSageGreen
@@ -266,12 +268,12 @@ internal fun spaInfoTextColor(): Color =
 internal fun spaCardBorder(width: androidx.compose.ui.unit.Dp = 1.dp): BorderStroke =
     BorderStroke(
         width,
-        if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.outline else Color(0xFFEADBCE)
+        if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.outline else SpaBorderLight
     )
 
 @Composable
 internal fun spaDividerColor(): Color =
-    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.outline.copy(alpha = 0.5f) else Color(0xFFF1EAE4)
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.outline.copy(alpha = 0.5f) else SpaDividerLight
 
 @Composable
 internal fun spaPrimaryButtonColors() = ButtonDefaults.buttonColors(
@@ -305,27 +307,27 @@ internal fun spaDangerButtonColors() = ButtonDefaults.buttonColors(
 
 @Composable
 internal fun spaDangerSurfaceColor(): Color =
-    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.errorContainer else Color(0xFFFFEBEE)
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.errorContainer else Color(0xFFFEF2F2)
 
 @Composable
 internal fun spaDangerOnSurfaceColor(): Color =
-    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onErrorContainer else Color(0xFFC62828)
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onErrorContainer else Color(0xFFB91C1C)
 
 @Composable
 internal fun spaSuccessSurfaceColor(): Color =
-    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.tertiaryContainer else Color(0xFFE8F5E9)
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.tertiaryContainer else Color(0xFFECFDF5)
 
 @Composable
 internal fun spaSuccessOnSurfaceColor(): Color =
-    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF2E7D32)
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF065F46)
 
 @Composable
 internal fun spaWarningSurfaceColor(): Color =
-    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.secondaryContainer else Color(0xFFFFF3E0)
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.secondaryContainer else Color(0xFFFFFBEB)
 
 @Composable
 internal fun spaWarningOnSurfaceColor(): Color =
-    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFFE65100)
+    if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFFB45309)
 
 
 fun sharePlainText(context: Context, title: String, content: String) {

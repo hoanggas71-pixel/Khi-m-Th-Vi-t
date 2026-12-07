@@ -720,8 +720,13 @@ fun SpaAppLaunchSplashOverlay() {
                     .clip(RoundedCornerShape(24.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFF6B4F4F), Color(0xFF4A3535))
+                            colors = listOf(Color(0xFF0F7A5F), Color(0xFF064E3B))
                         )
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = Color(0xFFF5C469).copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(24.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {

@@ -303,8 +303,9 @@ fun TabSoQuy(store: SpaStore) {
         // THANH ĐIỀU HÀNH & NÚT NHẬP THU / CHI NGOÀI LỀ
         item(key = "so_quy_header_action") {
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = spaCardBorder(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {

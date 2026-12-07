@@ -49,7 +49,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.foundation.border
@@ -445,37 +448,80 @@ fun OneTimeLoginScreen(store: SpaStore) {
             }
         }
 
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 18.dp)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    contentDescription = "Khiếm Thị Việt. Đăng nhập tài khoản một lần duy nhất bằng số điện thoại và mật khẩu."
+                }
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF0F7A5F), Color(0xFF064E3B))
+                        )
+                    )
+                    .border(
+                        width = 1.2.dp,
+                        color = Color(0xFFF5C469).copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(20.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.size(54.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "KHIẾM THỊ VIỆT",
+                color = spaTitleColor(),
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 23.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFD8F3E8),
+                border = if (isAccessibleContrastTheme()) spaCardBorder() else null
+            ) {
+                Text(
+                    text = "Quản lý Spa thông minh",
+                    color = spaAccentTextColor(),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+        }
+
         Card(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = if (isAccessibleContrastTheme()) spaCardBorder() else null,
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            border = spaCardBorder(1.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {
-                            heading()
-                            contentDescription = "Khiếm Thị Việt. Đăng nhập tài khoản một lần duy nhất bằng số điện thoại và mật khẩu."
-                        }
-                ) {
-                    Text(
-                        text = "KHIẾM THỊ VIỆT",
-                        color = spaTitleColor(),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 22.sp
-                    )
-                    Text(
-                        text = "Đăng nhập bằng Số điện thoại (Chỉ cần nhập 1 lần duy nhất trên máy này)",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = "Đăng nhập bằng Số điện thoại (Chỉ cần nhập 1 lần duy nhất trên máy này)",
+                    fontSize = 13.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedTextField(
                     value = phoneInput,
@@ -485,6 +531,14 @@ fun OneTimeLoginScreen(store: SpaStore) {
                     },
                     label = { Text("Tên đăng nhập (Số điện thoại hoặc Gmail)") },
                     placeholder = { Text("VD: 0912345678") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = spaAccentTextColor()
+                        )
+                    },
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Next,
@@ -526,6 +580,14 @@ fun OneTimeLoginScreen(store: SpaStore) {
                     },
                     label = { Text("Mật khẩu") },
                     placeholder = { Text("VD: 123456") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = spaAccentTextColor()
+                        )
+                    },
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done,
@@ -654,10 +716,10 @@ fun OneTimeLoginScreen(store: SpaStore) {
                     },
                     enabled = !isLoggingIn && !cloudBusy,
                     colors = spaPrimaryButtonColors(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp)
+                        .heightIn(min = 54.dp)
                         .semantics {
                             contentDescription = if (isLoggingIn) "Đang kiểm tra đăng nhập..." else "Đăng nhập và ghi nhớ tài khoản trên máy này"
                         }
@@ -688,7 +750,11 @@ fun OneTimeLoginScreen(store: SpaStore) {
                             Toast.makeText(context, "Hotline/Zalo tư vấn: 0397772963", Toast.LENGTH_LONG).show()
                         }
                     },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(
+                        1.2.dp,
+                        if (isAccessibleContrastTheme()) MaterialTheme.colorScheme.outline else spaAccentTextColor().copy(alpha = 0.45f)
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)

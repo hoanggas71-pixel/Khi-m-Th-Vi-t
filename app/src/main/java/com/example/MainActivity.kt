@@ -158,6 +158,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -520,6 +521,24 @@ fun KhiemThiVietApp(store: SpaStore) {
         bottomBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 HorizontalDivider(color = spaDividerColor(), thickness = 1.dp)
+                val accessibleNav = isAccessibleContrastTheme()
+                val navItemColors = if (accessibleNav) {
+                    NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    NavigationBarItemDefaults.colors(
+                        selectedIconColor = Color(0xFF065F46),
+                        selectedTextColor = Color(0xFF065F46),
+                        indicatorColor = Color(0xFFD8F3E8),
+                        unselectedIconColor = Color(0xFF64748B),
+                        unselectedTextColor = Color(0xFF64748B)
+                    )
+                }
                 NavigationBar(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -528,7 +547,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                         .testTag("bottom_nav_bar"),
                     windowInsets = WindowInsets.navigationBars,
                     containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp
+                    tonalElevation = 0.dp
                 ) {
                 val soVeDangPhucVu = store.luots.count { it.dangLam }
                 val soVeChoChot = store.luots.count { it.choChot }
@@ -536,6 +555,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
+                    colors = navItemColors,
                     icon = {
                         if (tongVeCanChuY > 0) {
                             BadgedBox(
@@ -569,6 +589,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
+                    colors = navItemColors,
                     icon = { Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(20.dp)) },
                     label = { Text("Khách", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
@@ -579,6 +600,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
+                    colors = navItemColors,
                     icon = { Icon(Icons.Default.Spa, contentDescription = null, modifier = Modifier.size(20.dp)) },
                     label = { Text("Dịch vụ", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
@@ -589,6 +611,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
+                    colors = navItemColors,
                     icon = {
                         Icon(
                             if (canSeeFinanceTab) Icons.Default.AccountBalanceWallet else Icons.Default.Lock,
@@ -605,6 +628,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                 NavigationBarItem(
                     selected = selectedTab == 4,
                     onClick = { selectedTab = 4 },
+                    colors = navItemColors,
                     icon = {
                         Icon(
                             if (canSeeRevenueTab) Icons.Default.Analytics else Icons.Default.Lock,
@@ -621,6 +645,7 @@ fun KhiemThiVietApp(store: SpaStore) {
                 NavigationBarItem(
                     selected = selectedTab == 5,
                     onClick = { selectedTab = 5 },
+                    colors = navItemColors,
                     icon = { Icon(Icons.Default.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(20.dp)) },
                     label = { Text("Quyền hạn", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, softWrap = true, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,

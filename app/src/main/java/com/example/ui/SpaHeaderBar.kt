@@ -51,7 +51,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.foundation.border
@@ -248,65 +251,112 @@ fun SpaHeaderBar(
     val isLargeFont = LocalDensity.current.fontScale >= 1.35f
 
     val headerTitle = store.tenantInfo?.shopName?.trim()?.takeIf { it.isNotBlank() } ?: "Khiếm Thị Việt"
-    val headerBg = if (accessible) MaterialTheme.colorScheme.surface else SpaRosewoodDark
+    val headerBrush = if (accessible) {
+        Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFF064E3B), Color(0xFF0D7A5F)))
+    }
     val headerTitleColor = if (accessible) MaterialTheme.colorScheme.onSurface else Color.White
     val headerSubConnected = if (accessible) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFD1FAE5)
     val headerSubDisconnected = if (accessible) MaterialTheme.colorScheme.secondary else Color(0xFFFDE68A)
-    val pillAccent = if (accessible) MaterialTheme.colorScheme.primary else Color(0xFFFBBF24)
+    val pillAccent = if (accessible) MaterialTheme.colorScheme.primary else Color(0xFFF5C469)
     val pillTextColor = if (accessible) MaterialTheme.colorScheme.onSurface else Color.White
-    val aiPillBg = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.16f)
-    val aiPillBorder = if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFFBBF24).copy(alpha = 0.65f)
-    val secondaryPillBg = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.14f)
-    val secondaryPillBorder = if (accessible) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null
+    val aiPillBg = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.18f)
+    val aiPillBorder = if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFF5C469).copy(alpha = 0.65f)
+    val secondaryPillBg = if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.15f)
+    val secondaryPillBorder = if (accessible) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
 
     val headerTitleBlock: @Composable (Modifier) -> Unit = { titleMod ->
-        Column(
+        Row(
             modifier = titleMod.semantics(mergeDescendants = true) {
                 contentDescription = "$headerTitle. Đang đăng nhập: ${currentUser?.hoTen ?: "Chưa đăng nhập"}, $roleSpeech."
-            }
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = headerTitle,
-                color = headerTitleColor,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 17.sp,
-                maxLines = if (isLargeFont) 2 else 1,
-                softWrap = isLargeFont,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = if (store.isCloudConnected) {
-                    "${currentUser?.hoTen ?: "Admin"} • Đã đồng bộ Cloud"
-                } else {
-                    "${currentUser?.hoTen ?: "Admin"} • Chạm để bật Cloud"
-                },
-                color = if (store.isCloudConnected) headerSubConnected else headerSubDisconnected,
-                fontSize = 11.5.sp,
-                fontWeight = if (store.isCloudConnected) FontWeight.Normal else FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = true,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clickable(enabled = !store.isCloudConnected) {
-                        scope.launch {
-                            signInWithGoogleInteractive(
-                                activityContext = context,
-                                onSignedIn = {
-                                    store.startRealtimeCloudSync()
-                                    Toast.makeText(
-                                        context,
-                                        "Đã bật đồng bộ đám mây thời gian thực!",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                },
-                                onError = { msg ->
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            if (!isLargeFont) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (accessible) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.14f)
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (accessible) MaterialTheme.colorScheme.outline else Color(0xFFF5C469).copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(12.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = headerTitle,
+                    color = headerTitleColor,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 17.sp,
+                    maxLines = if (isLargeFont) 2 else 1,
+                    softWrap = isLargeFont,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .clickable(enabled = !store.isCloudConnected) {
+                            scope.launch {
+                                signInWithGoogleInteractive(
+                                    activityContext = context,
+                                    onSignedIn = {
+                                        store.startRealtimeCloudSync()
+                                        Toast.makeText(
+                                            context,
+                                            "Đã bật đồng bộ đám mây thời gian thực!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    },
+                                    onError = { msg ->
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            }
+                        }
+                        .testTag("btn_header_connect_cloud")
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (store.isCloudConnected) {
+                                    if (accessible) MaterialTheme.colorScheme.tertiary else Color(0xFF34D399)
+                                } else {
+                                    if (accessible) MaterialTheme.colorScheme.secondary else Color(0xFFFBBF24)
                                 }
                             )
-                        }
-                    }
-                    .testTag("btn_header_connect_cloud")
-            )
+                    )
+                    Text(
+                        text = if (store.isCloudConnected) {
+                            "${currentUser?.hoTen ?: "Admin"} • Đã đồng bộ Cloud"
+                        } else {
+                            "${currentUser?.hoTen ?: "Admin"} • Chạm để bật Cloud"
+                        },
+                        color = if (store.isCloudConnected) headerSubConnected else headerSubDisconnected,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (store.isCloudConnected) FontWeight.Normal else FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 
@@ -370,7 +420,7 @@ fun SpaHeaderBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(headerBg)
+            .background(headerBrush)
     ) {
         Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
         if (isLargeFont) {

@@ -354,8 +354,9 @@ fun TabDoanhThuBaoCao(
         // 1. BỘ LỌC KỲ THỜI GIAN (1 NGÀY / 1 THÁNG / 1 NĂM / TỪ TRƯỚC ĐẾN GIỜ)
         item {
             Card(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = spaCardBorder(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -458,8 +459,9 @@ fun TabDoanhThuBaoCao(
         // 2. BẢNG TỔNG KẾT 2 Ô CÂN ĐỐI 1:1: Ô DOANH THU & Ô CHI
         item {
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = spaCardBorder(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier
                     .fillMaxWidth()
