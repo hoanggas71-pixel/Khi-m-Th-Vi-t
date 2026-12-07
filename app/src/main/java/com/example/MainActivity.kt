@@ -44,6 +44,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -283,12 +286,25 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val store = remember { SpaStore(context.applicationContext) }
+            var showLaunchSplash by rememberSaveable { mutableStateOf(true) }
+            LaunchedEffect(Unit) {
+                delay(700L)
+                showLaunchSplash = false
+            }
             MyApplicationTheme(
                 fontScaleMode = store.fontScaleMode,
                 contrastThemeMode = store.contrastThemeMode
             ) {
-                ProvideImeComposingGuard {
-                    KhiemThiVietApp(store = store)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    ProvideImeComposingGuard {
+                        KhiemThiVietApp(store = store)
+                    }
+                    AnimatedVisibility(
+                        visible = showLaunchSplash,
+                        exit = fadeOut(animationSpec = tween(260))
+                    ) {
+                        SpaAppLaunchSplashOverlay()
+                    }
                 }
             }
         }

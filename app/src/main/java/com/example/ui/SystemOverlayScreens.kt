@@ -49,7 +49,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.foundation.border
@@ -687,6 +690,68 @@ fun TenantLockedScreen(
                 Spacer(Modifier.width(6.dp))
                 Text("Đăng xuất tài khoản")
             }
+        }
+    }
+}
+
+/**
+ * Màn hình chờ khởi động với icon ứng dụng đặt chính giữa màn hình,
+ * khớp vị trí và kích thước với native launch_splash để chuyển mượt khi mở app.
+ */
+@Composable
+fun SpaAppLaunchSplashOverlay() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Đang mở ứng dụng Khiếm Thị Việt, vui lòng chờ giây lát"
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF6B4F4F), Color(0xFF4A3535))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                text = "KHIẾM THỊ VIỆT",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = spaTitleColor(),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Đang khởi động...",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.5.dp,
+                color = spaAccentTextColor()
+            )
         }
     }
 }
